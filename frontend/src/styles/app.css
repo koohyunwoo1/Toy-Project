@@ -347,19 +347,48 @@ button:disabled {
 }
 
 .watchlist-link {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
   padding: 10px 12px;
   color: inherit;
   text-decoration: none;
 }
 
-.watchlist-link strong {
-  display: block;
-  font-size: 15px;
+.watchlist-name {
+  flex: 1;
+  min-width: 0;
 }
 
-.watchlist-link span {
+.watchlist-name strong {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watchlist-name span {
   color: var(--muted);
+  font-size: 12px;
+}
+
+.watchlist-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.watchlist-price {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.watchlist-quote .change {
   font-size: 12px;
 }
 
