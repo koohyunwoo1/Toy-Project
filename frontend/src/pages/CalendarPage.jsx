@@ -4,7 +4,7 @@ import { calendarApi } from "../api/stockApi";
 import { errorMessage } from "../api/http";
 import { formatDay, todayKst } from "../utils/format";
 
-const WEEKDAYS = ["일22", "월", "화", "수", "목", "금", "토"];
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 function shiftMonth(month, delta) {
   const [y, m] = month.split("-").map(Number);
