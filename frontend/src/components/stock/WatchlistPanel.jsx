@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useWatchlistStore } from "../../stores/watchlistStore";
-import { formatNumber, timeAgo } from "../../utils/format";
+import { formatNumber, securityLabel, timeAgo } from "../../utils/format";
 
 const REFRESH_MS = 60 * 1000; // 현재가는 서버에서 30초 캐시하므로 1분마다면 충분
 
@@ -43,7 +43,9 @@ function WatchlistPanel() {
               <span className="watchlist-name">
                 <strong>{item.corp_name}</strong>
                 <span>
-                  {item.stock_code} · {item.last_item_at ? `최근 소식 ${timeAgo(item.last_item_at)}` : "수집 대기 중"}
+                  {item.stock_code}
+                  {securityLabel(item.security_type) && ` · ${securityLabel(item.security_type)}`} ·{" "}
+                  {item.last_item_at ? `최근 소식 ${timeAgo(item.last_item_at)}` : "수집 대기 중"}
                 </span>
               </span>
               {q && (

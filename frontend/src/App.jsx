@@ -6,6 +6,8 @@ import SignupPage from "./pages/SignupPage";
 import HomePage from "./pages/HomePage";
 import StockDetailPage from "./pages/StockDetailPage";
 import CalendarPage from "./pages/CalendarPage";
+import MarketPage from "./pages/MarketPage";
+import SectorPage from "./pages/SectorPage";
 import CommunityPage from "./pages/CommunityPage";
 import PostDetailPage from "./pages/PostDetailPage";
 import PostEditorPage from "./pages/PostEditorPage";
@@ -34,6 +36,8 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/stocks/:code" element={<ProtectedRoute><StockDetailPage /></ProtectedRoute>} />
         <Route path="/feed/:id" element={<ProtectedRoute><FeedDetailPage /></ProtectedRoute>} />
+        <Route path="/market" element={<ProtectedRoute><MarketPage /></ProtectedRoute>} />
+        <Route path="/market/:kind/:no" element={<ProtectedRoute><SectorPage /></ProtectedRoute>} />
         <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
         <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
         <Route path="/community/write" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />

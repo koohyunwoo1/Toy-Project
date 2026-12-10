@@ -117,6 +117,7 @@ function parseQuote(d) {
     marketStatus: d.marketStatus || null, // OPEN / CLOSE
     tradedAt: d.localTradedAt || null,
     marketValue: toNumber(d.marketValue), // 억원
+    endType: d.stockEndType || null, // stock / etf / etn
   };
 }
 
@@ -151,6 +152,7 @@ function fetchIndex(code) {
       change: sign * Math.abs(toNumber(d.compareToPreviousClosePrice) || 0),
       changeRate: sign * Math.abs(toNumber(d.fluctuationsRatio) || 0),
       marketStatus: d.marketStatus || null,
+      tradedAt: d.localTradedAt || null, // 이 값의 기준 시각
     };
   });
 }
@@ -168,4 +170,73 @@ function fetchMarketValuePage(market, page, pageSize = 100) {
   });
 }
 
-module.exports = { fetchCandles, fetchMinuteCandles, fetchQuotes, fetchIndex, fetchMarketValuePage };
+// 상승률/하락률 상위 (direction: 'up' | 'down', market: 'KOSPI' | 'KOSDAQ')
+function fetchMovers(direction, market, pageSize = 10) {
+  return cached(`movers:${direction}:${market}:${pageSize}`, 60 * 1000, async () => {
+    const params = new URLSearchParams({ page: '1', pageSize: String(pageSize) });
+    const response = await fetch(`https://m.stock.naver.com/api/stocks/${direction}/${market}?${params}`, {
+      headers: HEADERS,
+    });
+    if (!response.ok) throw new Error(`등락률 순위 요청 실패 (${response.status})`);
+    const data = await response.json();
+    return (data.stocks || []).map((d) => ({
+      ...parseQuote(d),
+      tradingValue: toNumber(d.accumulatedTradingValue), // 백만원
+      limit: d.compareToPreviousPrice?.name === 'UPPER_LIMIT' || d.compareToPreviousPrice?.name === 'LOWER_LIMIT',
+    }));
+  });
+}
+
+// 업종·테마 (kind: 'industry' | 'theme'). 네이버는 한 번에 최대 100건까지만 준다
+const GROUP_PAGE_SIZE = 100;
+
+function parseGroup(g) {
+  return {
+    no: g.no,
+    name: g.name,
+    changeRate: toNumber(g.changeRate) || 0, // 소속 종목 평균 등락률(%)
+    totalCount: g.totalCount,
+    riseCount: g.riseCount,
+    fallCount: g.fallCount,
+    steadyCount: g.steadyCount,
+  };
+}
+
+// 업종·테마 전체 목록 (평균 등락률 높은 순으로 온다)
+function fetchGroups(kind) {
+  return cached(`groups:${kind}`, 60 * 1000, async () => {
+    const groups = [];
+    for (let page = 1; page <= 10; page += 1) {
+      const params = new URLSearchParams({ page: String(page), pageSize: String(GROUP_PAGE_SIZE) });
+      const response = await fetch(`https://m.stock.naver.com/api/stocks/${kind}?${params}`, { headers: HEADERS });
+      if (!response.ok) throw new Error(`${kind} 목록 요청 실패 (${response.status})`);
+      const data = await response.json();
+      groups.push(...(data.groups || []).map(parseGroup));
+      if (groups.length >= data.totalCount || !data.groups?.length) break;
+    }
+    return groups;
+  });
+}
+
+// 업종·테마 소속 종목 (등락률 높은 순으로 온다). 테마는 설명과 종목별 편입 사유도 준다
+function fetchGroupStocks(kind, no, page = 1, pageSize = 50) {
+  return cached(`group:${kind}:${no}:${page}:${pageSize}`, 60 * 1000, async () => {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(Math.min(pageSize, GROUP_PAGE_SIZE)) });
+    const response = await fetch(`https://m.stock.naver.com/api/stocks/${kind}/${no}?${params}`, { headers: HEADERS });
+    if (!response.ok) throw new Error(`${kind} 종목 요청 실패 (${response.status})`);
+    const data = await response.json();
+    const reasons = data.themeItemInfoMap || {};
+    return {
+      group: data.groupInfo ? parseGroup(data.groupInfo) : null,
+      description: data.themeDescription || null,
+      totalCount: data.totalCount || 0,
+      stocks: (data.stocks || []).map((d) => ({
+        ...parseQuote(d),
+        tradingValue: toNumber(d.accumulatedTradingValue), // 백만원
+        reason: reasons[d.itemCode] || null, // 테마 편입 사유
+      })),
+    };
+  });
+}
+
+module.exports = { fetchCandles, fetchMinuteCandles, fetchMovers, fetchGroups, fetchGroupStocks, fetchQuotes, fetchIndex, fetchMarketValuePage };

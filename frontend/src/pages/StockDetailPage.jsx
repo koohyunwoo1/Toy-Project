@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { stockApi } from "../api/stockApi";
 import { errorMessage } from "../api/http";
-import BriefingCard from "../components/stock/BriefingCard";
 import StockChart from "../components/stock/StockChart";
 import QuoteBadge from "../components/stock/QuoteBadge";
 import StockDiscussion from "../components/community/StockDiscussion";
 import FeedList, { FeedTabs } from "../components/stock/FeedList";
 import { useWatchlistStore } from "../stores/watchlistStore";
 import { usePagedFeed } from "../hooks/usePagedFeed";
+import { securityLabel } from "../utils/format";
 
 function StockDetailPage() {
   const { code } = useParams();
   const [stock, setStock] = useState(null);
-  const [briefing, setBriefing] = useState(null);
   const [error, setError] = useState("");
   const [type, setType] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -28,18 +27,12 @@ function StockDetailPage() {
   const fetchPage = useCallback((params) => stockApi.feed(code, params), [code]);
   const feed = usePagedFeed(fetchPage, type, 10);
 
-  // 브리핑의 근거 id를 제목·링크로 바꾸기 위한 맵
-  const itemsById = useMemo(() => Object.fromEntries(feed.items.map((item) => [item.id, item])), [feed.items]);
-
   useEffect(() => {
     setError("");
     setStock(null);
-    setBriefing(null);
-    Promise.all([stockApi.detail(code), stockApi.getBriefing(code)])
-      .then(([detail, brief]) => {
-        setStock(detail.data.stock);
-        setBriefing(brief.data.briefing);
-      })
+    stockApi
+      .detail(code)
+      .then((response) => setStock(response.data.stock))
       .catch((err) => setError(errorMessage(err, "종목 정보를 불러오지 못했습니다.")));
     loadWatchlist();
   }, [code, loadWatchlist]);
@@ -94,6 +87,7 @@ function StockDetailPage() {
             {stock.corp_name}
             <span>
               {stock.stock_code} · {stock.market}
+              {securityLabel(stock.security_type) && ` · ${securityLabel(stock.security_type)}`}
             </span>
           </h1>
           <QuoteBadge stockCode={stock.stock_code} />
@@ -110,7 +104,19 @@ function StockDetailPage() {
       </div>
 
       {refreshNote && <p className="muted">{refreshNote}</p>}
-      {!stock.has_dart && (
+      {stock.security_type === "PREFERRED" && (
+        <p className="notice">
+          우선주라 공시·뉴스는 보통주{" "}
+          {stock.parent_code ? <Link to={`/stocks/${stock.parent_code}`}>{stock.parent_name || stock.parent_code}</Link> : ""} 기준으로
+          모아 보여드려요.
+        </p>
+      )}
+      {(stock.security_type === "ETF" || stock.security_type === "ETN") && (
+        <p className="notice">
+          {stock.security_type === "ETF" ? "ETF는" : "ETN은"} DART 공시 대상이 아니라 공시는 나오지 않아요. 차트·시세·뉴스·토론은 그대로 볼 수 있어요.
+        </p>
+      )}
+      {stock.security_type === "STOCK" && !stock.has_dart && (
         <p className="notice">
           DART 고유번호가 연결되지 않아 공시는 수집되지 않아요. backend/.env 에 DART_API_KEY 를 넣고{" "}
           <code>npm run sync:stocks</code> 를 실행해 주세요.
@@ -118,8 +124,6 @@ function StockDetailPage() {
       )}
 
       <StockChart stockCode={stock.stock_code} />
-
-      <BriefingCard stockCode={code} briefing={briefing} onChange={setBriefing} itemsById={itemsById} />
 
       <StockDiscussion stockCode={stock.stock_code} corpName={stock.corp_name} />
 

@@ -1,7 +1,7 @@
 import { errorMessage } from "../../api/http";
 import { useWatchlistStore } from "../../stores/watchlistStore";
 import { useStockSearch } from "../../hooks/useStockSearch";
-import { formatMarketValue } from "../../utils/format";
+import { formatMarketValue, securityLabel } from "../../utils/format";
 import Highlight from "./Highlight";
 
 // 종목명·코드·초성·줄임말(삼전, 하닉)로 검색해서 관심종목에 추가
@@ -45,6 +45,7 @@ function StockSearch({ onAdded }) {
                 </strong>
                 <span>
                   {stock.stock_code} · {stock.market}
+                  {securityLabel(stock.security_type) && ` · ${securityLabel(stock.security_type)}`}
                   {stock.market_value ? ` · 시총 ${formatMarketValue(stock.market_value)}` : ""}
                 </span>
               </div>

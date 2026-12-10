@@ -5,8 +5,6 @@ export const stockApi = {
   detail: (code) => http.get(`/stocks/${code}`),
   feed: (code, params) => http.get(`/stocks/${code}/feed`, { params }),
   refresh: (code) => http.post(`/stocks/${code}/refresh`),
-  getBriefing: (code) => http.get(`/stocks/${code}/briefing`),
-  createBriefing: (code) => http.post(`/stocks/${code}/briefing`),
 };
 
 export const watchlistApi = {
@@ -39,6 +37,9 @@ export const communityApi = {
 
 export const publicApi = {
   overview: () => http.get('/public/overview'),
+  market: () => http.get('/public/market'),
+  sectors: (kind) => http.get(`/public/sectors/${kind}`),
+  sector: (kind, no, page) => http.get(`/public/sectors/${kind}/${no}`, { params: { page } }),
 };
 
 export const feedApi = {

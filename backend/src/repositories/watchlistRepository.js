@@ -2,7 +2,7 @@ const pool = require('../config/db');
 
 async function findByUser(userId) {
   const result = await pool.query(
-    `SELECT s.stock_code, s.corp_name, s.market, w.created_at,
+    `SELECT s.stock_code, s.corp_name, s.market, s.security_type, w.created_at,
             (SELECT MAX(f.published_at) FROM feed_items f WHERE f.stock_code = s.stock_code) AS last_item_at
      FROM watchlist_items w
      JOIN stocks s ON s.stock_code = w.stock_code
@@ -38,8 +38,11 @@ async function countByUser(userId) {
 // 수집 대상: 누군가의 관심종목에 들어 있는 종목 전체
 async function findAllWatchedStocks() {
   const result = await pool.query(
-    `SELECT DISTINCT s.stock_code, s.corp_code, s.corp_name, s.market
-     FROM watchlist_items w JOIN stocks s ON s.stock_code = w.stock_code`
+    `SELECT DISTINCT s.stock_code, COALESCE(s.corp_code, p.corp_code) AS corp_code, s.corp_name, s.market,
+            s.security_type, p.corp_name AS parent_name
+     FROM watchlist_items w
+     JOIN stocks s ON s.stock_code = w.stock_code
+     LEFT JOIN stocks p ON p.stock_code = s.parent_code`
   );
   return result.rows;
 }
