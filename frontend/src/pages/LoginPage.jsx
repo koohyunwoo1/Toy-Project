@@ -1,10 +1,11 @@
 import LoginForm from "../components/auth/LoginForm";
+import AuthLayout from "../components/auth/AuthLayout";
 
 function LoginPage() {
   return (
-    <main>
+    <AuthLayout>
       <LoginForm />
-    </main>
+    </AuthLayout>
   );
 }
 

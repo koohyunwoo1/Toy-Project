@@ -4,6 +4,18 @@ import { authApi } from '../api/authApi';
 
 export const useAuthStore = create((set) => ({
   user: null,
+  initialized: false, // 새로고침 직후 /auth/me 확인이 끝났는지
+
+  init: async () => {
+    try {
+      const response = await authApi.me();
+      set({ user: response.data.user });
+    } catch {
+      set({ user: null });
+    } finally {
+      set({ initialized: true });
+    }
+  },
 
   signup: async (formData) => {
     const response = await authApi.signup(formData);
@@ -21,7 +33,11 @@ export const useAuthStore = create((set) => ({
     return response.data.user;
   },
 
-  logout: () => {
-    set({ user: null });
+  logout: async () => {
+    try {
+      await authApi.logout();
+    } finally {
+      set({ user: null });
+    }
   },
 }));

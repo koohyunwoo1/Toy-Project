@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="관심종목의 공시·뉴스·차트를 한 곳에서. 국내 주식 정보 서비스 주목" />
+    <title>주목 · 관심종목 소식을 한 곳에서</title>
+    <script>
+      // 저장된 테마를 화면이 그려지기 전에 적용 (기본: 다크)
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";
+      } catch (e) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

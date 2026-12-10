@@ -1,234 +1,276 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { publicApi } from "../api/stockApi";
+import Sparkline from "../components/stock/Sparkline";
+import KakaoButton from "../components/auth/KakaoButton";
+import { changeInfo, formatDay, formatMarketValue, formatNumber, timeAgo } from "../utils/format";
+import Brand from "../components/layout/Brand";
+import ThemeToggle from "../components/layout/ThemeToggle";
+import { BRAND_NAME } from "../utils/brand";
 
-const slides = [
-  {
-    label: "FINANCE, REIMAGINED",
-    title: "금융의 다음을,",
-    highlight: "함께 만들어갑니다.",
-    description: "새로운 금융 경험을 고민하고,",
-    subDescription: "기술로 실현하는 공간입니다.",
-    badge: "SMART FINANCE",
-    cardTitle: "더 나은 금융 경험",
-    cardDescription: "작은 아이디어에서 시작되는 변화",
-    metric: "01",
-  },
-  {
-    label: "TECHNOLOGY MEETS FINANCE",
-    title: "복잡한 금융을,",
-    highlight: "더 간편하게.",
-    description: "데이터와 기술을 연결해",
-    subDescription: "사용자 중심의 서비스를 고민합니다.",
-    badge: "SMART TECHNOLOGY",
-    cardTitle: "기술로 연결하다",
-    cardDescription: "데이터에서 새로운 가능성까지",
-    metric: "02",
-  },
-  {
-    label: "BUILT TOGETHER",
-    title: "아이디어를 넘어,",
-    highlight: "실제 서비스로.",
-    description: "함께 배우고, 직접 개발하며",
-    subDescription: "가능성을 하나씩 현실로 만들어 갑니다.",
-    badge: "OUR PROJECT",
-    cardTitle: "함께 만드는 미래",
-    cardDescription: "오늘의 코드가 내일의 서비스로",
-    metric: "03",
-  },
+const FEATURES = [
+  { icon: "📑", title: "DART 공시 자동 수집", text: "관심종목의 공시를 금융감독원 전자공시에서 바로 가져와요." },
+  { icon: "📰", title: "뉴스 모아보기", text: "흩어진 종목 뉴스를 시간순으로 한 피드에 모아 드려요." },
+  { icon: "📈", title: "일·주·월봉 차트", text: "캔들, 거래량, 이동평균선으로 흐름을 한눈에 확인해요." },
+  { icon: "✨", title: "AI 브리핑", text: "최근 7일 공시와 뉴스를 AI가 읽고 핵심만 정리해요." },
+  { icon: "🗓️", title: "경제 캘린더", text: "금통위·FOMC 금리 결정일과 관심종목 공시를 달력으로." },
+  { icon: "💬", title: "종목 토론", text: "종목별 게시판에서 다른 투자자들과 의견을 나눠요." },
 ];
 
-function LandingPage() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const slide = slides[activeIndex];
+const CURRENT_YEAR = new Date().getFullYear();
 
-  const moveSlide = (direction) => {
-    setActiveIndex(
-      (current) => (current + direction + slides.length) % slides.length,
-    );
-  };
+const STEPS = [
+  { title: "관심종목 등록", text: "'하이'만 쳐도 SK하이닉스가 나와요. 삼전, 하닉 같은 줄임말도 OK." },
+  { title: "자동으로 모아보기", text: "공시와 뉴스가 1시간마다 자동으로 수집돼 내 피드에 쌓여요." },
+  { title: "흐름 파악 & 토론", text: "차트와 AI 브리핑으로 상황을 파악하고 토론방에서 의견을 나눠요." },
+];
+
+function IndexCard({ index }) {
+  const change = changeInfo(index.change, index.changeRate, 2);
+  return (
+    <div className="index-card">
+      <div>
+        <span className="index-name">{index.name}</span>
+        <strong>{formatNumber(index.value, 2)}</strong>
+        <span className={`change ${change.dir}`}>{change.text}</span>
+      </div>
+      <Sparkline
+        points={index.spark}
+        color={change.dir === "down" ? "var(--down)" : "var(--up)"}
+        label={`${index.name} 최근 60거래일 흐름`}
+      />
+    </div>
+  );
+}
+
+function LandingPage() {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    publicApi
+      .overview()
+      .then((response) => setData(response.data))
+      .catch(() => setData({ indices: [], topStocks: [], events: [], disclosures: [], posts: [] }));
+  }, []);
 
   return (
-    <main className="landing-page">
-      <header className="landing-header">
-        <Link to="/" className="fintech-logo">
-          <span className="fintech-logo-mark">F</span>
-          <span>Fintech Lab</span>
-        </Link>
-
-        <nav className="landing-nav">
-          <a href="#about">서비스 소개</a>
-          <a href="#technology">기술</a>
-          <Link to="/login" className="landing-login">
+    <div className="landing">
+      <header className="lp-header">
+        <Brand />
+        <nav className="lp-nav">
+          <a href="#market">시장</a>
+          <a href="#features">기능</a>
+          <a href="#community">커뮤니티</a>
+        </nav>
+        <div className="lp-header-actions">
+          <ThemeToggle />
+          <Link to="/login" className="btn-ghost">
             로그인
           </Link>
-          <Link to="/signup" className="landing-signup">
-            시작하기 <span>↗</span>
+          <Link to="/signup" className="btn-primary">
+            무료로 시작하기
           </Link>
-        </nav>
+        </div>
       </header>
 
-      <section className="landing-hero" id="about">
-        <div className="hero-copy" key={activeIndex}>
-          <div className="hero-eyebrow">
-            <span className="hero-eyebrow-dot" />
-            {slide.label}
-          </div>
-
-          <h1>
-            {slide.title}
-            <br />
-            <span>{slide.highlight}</span>
-          </h1>
-
-          <p className="hero-description">
-            {slide.description}
-            <br />
-            {slide.subDescription}
-          </p>
-
-          <div className="hero-buttons">
-            <Link to="/signup" className="hero-primary-button">
-              프로젝트 시작하기 <span>→</span>
-            </Link>
-
-            <Link to="/login" className="hero-text-button">
-              이미 계정이 있어요
-            </Link>
-          </div>
-
-          <div className="hero-trust-note">
-            <span>✦</span>
-            아이디어부터 구현까지, 함께하는 프로젝트
-          </div>
-        </div>
-
-        <div className="hero-art" key={`art-${activeIndex}`}>
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-
-          <div className="finance-dashboard">
-            <div className="dashboard-top">
-              <div>
-                <span className="dashboard-caption">FINTECH LAB</span>
-                <h2>{slide.cardTitle}</h2>
-              </div>
-              <span className="dashboard-menu">•••</span>
-            </div>
-
-            <div className="dashboard-balance">
-              <span>FINANCIAL INSIGHT</span>
-              <strong>Smart.</strong>
-              <strong className="balance-highlight">Simple.</strong>
-              <p>{slide.cardDescription}</p>
-            </div>
-
-            <div className="dashboard-chart">
-              <div className="chart-heading">
-                <span>DATA & INNOVATION</span>
-                <span className="chart-period">OVERVIEW</span>
-              </div>
-
-              <svg
-                className="chart-svg"
-                viewBox="0 0 360 115"
-                role="img"
-                aria-label="상승하는 흐름을 표현한 장식용 그래프"
-              >
-                <defs>
-                  <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6875E8" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#6875E8" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-
-                <path
-                  d="M0 95 C25 82, 38 88, 60 68 S95 79, 120 57 S160 70, 190 42 S225 56, 250 28 S300 40, 360 8 L360 115 L0 115 Z"
-                  fill="url(#chartFill)"
-                />
-
-                <path
-                  d="M0 95 C25 82, 38 88, 60 68 S95 79, 120 57 S160 70, 190 42 S225 56, 250 28 S300 40, 360 8"
-                  fill="none"
-                  stroke="#6875E8"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-
-                <circle cx="360" cy="8" r="5" fill="#6875E8" />
-              </svg>
-
-              <div className="chart-footer">
-                <span>IDEA</span>
-                <span>DEVELOPMENT</span>
-                <span>RESULT</span>
-              </div>
-            </div>
-
-            <div className="dashboard-bottom">
-              <div className="dashboard-mini-icon">✦</div>
-              <div>
-                <strong>{slide.badge}</strong>
-                <p>Ideas into reality</p>
-              </div>
-              <span className="dashboard-number">{slide.metric}</span>
-            </div>
-          </div>
-
-          <div className="floating-chip chip-top">
-            <span className="chip-dot" />
-            Data-driven ideas
-          </div>
-
-          <div className="floating-chip chip-bottom">
-            <span>✦</span> Built together
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-bottom" id="technology">
-        <div className="slide-controls">
-          <button
-            type="button"
-            className="slide-arrow"
-            onClick={() => moveSlide(-1)}
-            aria-label="이전 슬라이드"
-          >
-            ←
-          </button>
-
-          <div className="slide-indicators">
-            {slides.map((item, index) => (
-              <button
-                type="button"
-                key={item.metric}
-                className={`slide-dot ${activeIndex === index ? "active" : ""}`}
-                onClick={() => setActiveIndex(index)}
-                aria-label={`${index + 1}번 슬라이드`}
-                aria-current={activeIndex === index ? "true" : undefined}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="slide-arrow"
-            onClick={() => moveSlide(1)}
-            aria-label="다음 슬라이드"
-          >
-            →
-          </button>
-
-          <span className="slide-count">
-            0{activeIndex + 1} <span>/ 0{slides.length}</span>
+      <section className="lp-hero">
+        <div className="lp-hero-copy">
+          <span className="lp-pill">
+            <i /> 국내 주식 정보 플랫폼
           </span>
+          <h1>
+            관심종목 소식,
+            <br />
+            <span>한 곳에서 빠르게.</span>
+          </h1>
+          <p>
+            공시, 뉴스, 차트, 경제 일정, 종목 토론까지.
+            <br />
+            여기저기 찾아다니지 말고 한 화면에서 확인하세요.
+          </p>
+          <div className="lp-hero-actions">
+            <Link to="/signup" className="btn-primary btn-lg">
+              무료로 시작하기 →
+            </Link>
+            <KakaoButton />
+          </div>
+          <ul className="lp-hero-points">
+            <li>✓ 코스피·코스닥 2,700여 종목</li>
+            <li>✓ DART 공시 연동</li>
+            <li>✓ 회원가입 무료</li>
+          </ul>
         </div>
 
-        <div className="landing-bottom-note">
-          <span>FINTECH LAB</span>
-          <span>IDEAS · TECHNOLOGY · PEOPLE</span>
+        <div className="lp-market-card" id="market">
+          <div className="lp-market-head">
+            <strong>오늘의 시장</strong>
+            <span className="muted">실시간 · 네이버 금융</span>
+          </div>
+          {!data && <p className="muted">시세 불러오는 중...</p>}
+          {data?.indices.map((index) => (
+            <IndexCard key={index.code} index={index} />
+          ))}
+
+          {data?.topStocks.length > 0 && (
+            <>
+              <div className="lp-market-subhead">코스피 시가총액 상위</div>
+              <ul className="lp-top-stocks">
+                {data.topStocks.map((stock, i) => {
+                  const change = changeInfo(stock.change, stock.changeRate);
+                  return (
+                    <li key={stock.stockCode}>
+                      <span className="rank">{i + 1}</span>
+                      <span className="name">
+                        {stock.name}
+                        <small>{formatMarketValue(stock.marketValue)}</small>
+                      </span>
+                      <span className="price">{formatNumber(stock.price)}</span>
+                      <span className={`change ${change.dir}`}>
+                        {stock.changeRate > 0 ? "+" : ""}
+                        {stock.changeRate.toFixed(2)}%
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </div>
       </section>
-    </main>
+
+      <section className="lp-section" id="features">
+        <div className="lp-section-head">
+          <span className="eyebrow">FEATURES</span>
+          <h2>투자 정보, 이제 찾아다니지 마세요</h2>
+          <p className="muted">관심종목만 등록하면 필요한 정보가 알아서 모여요.</p>
+        </div>
+        <div className="lp-features">
+          {FEATURES.map((f) => (
+            <article key={f.title} className="lp-feature">
+              <span className="lp-feature-icon" aria-hidden="true">
+                {f.icon}
+              </span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="lp-section lp-live">
+        <div className="lp-section-head">
+          <span className="eyebrow">LIVE</span>
+          <h2>지금 이런 소식이 올라오고 있어요</h2>
+        </div>
+        <div className="lp-live-grid">
+          <div className="card">
+            <h3 className="lp-card-title">최근 공시</h3>
+            {data?.disclosures.length ? (
+              <ul className="lp-disclosures">
+                {data.disclosures.map((d) => (
+                  <li key={d.id}>
+                    <span className="badge badge-disclosure">공시</span>
+                    <div>
+                      <Link to={`/feed/${d.id}`}>{d.title}</Link>
+                      <span>
+                        {d.corp_name} · {timeAgo(d.published_at)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">회원들이 관심종목을 등록하면 공시가 여기에 보여요.</p>
+            )}
+          </div>
+
+          <div className="card">
+            <h3 className="lp-card-title">다가오는 경제 일정</h3>
+            {data?.events.length ? (
+              <ul className="event-list">
+                {data.events.map((e) => (
+                  <li key={e.id}>
+                    <span className={`event-dot ${e.category === "KR_RATE" ? "kr" : "us"}`} />
+                    <div>
+                      <strong>{e.title}</strong>
+                      <span>{formatDay(e.day)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">예정된 일정이 없어요.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section" id="community">
+        <div className="lp-section-head">
+          <span className="eyebrow">COMMUNITY</span>
+          <h2>투자자들의 이야기</h2>
+          <p className="muted">로그인하면 글을 읽고 의견을 남길 수 있어요.</p>
+        </div>
+        <div className="card lp-posts">
+          {data?.posts.length ? (
+            <ul>
+              {data.posts.map((p) => (
+                <li key={p.id}>
+                  <Link to="/login">
+                    {p.corp_name ? <span className="post-stock">{p.corp_name}</span> : <span className="post-stock free">자유</span>}
+                    <strong>{p.title}</strong>
+                    <span className="lp-post-meta">
+                      {p.author_name} · ♥ {p.like_count} · 댓글 {p.comment_count} · {timeAgo(p.created_at)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">아직 글이 없어요. 첫 번째 글의 주인공이 되어 보세요!</p>
+          )}
+        </div>
+      </section>
+
+      <section className="lp-section">
+        <div className="lp-section-head">
+          <span className="eyebrow">HOW IT WORKS</span>
+          <h2>3단계면 충분해요</h2>
+        </div>
+        <ol className="lp-steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <span className="lp-step-num">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="lp-cta">
+        <h2>지금 관심종목을 등록해 보세요</h2>
+        <p>가입은 무료이고, 카카오 계정으로 바로 시작할 수 있어요.</p>
+        <div className="lp-hero-actions">
+          <Link to="/signup" className="btn-primary btn-lg">
+            무료로 시작하기 →
+          </Link>
+          <KakaoButton />
+        </div>
+      </section>
+
+      <footer className="lp-footer">
+        <div>
+          <strong>{BRAND_NAME}</strong>
+          <p>
+            데이터 출처: 금융감독원 DART, KRX, 네이버 금융, 각 언론사.
+            <br />
+            제공되는 정보는 투자 참고용이며 투자 권유가 아닙니다. 투자 판단의 책임은 본인에게 있습니다.
+          </p>
+        </div>
+        <span>© {CURRENT_YEAR} {BRAND_NAME}</span>
+      </footer>
+    </div>
   );
 }
 
