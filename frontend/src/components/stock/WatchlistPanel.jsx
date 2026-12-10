@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useWatchlistStore } from "../../stores/watchlistStore";
 import { formatNumber, securityLabel, timeAgo } from "../../utils/format";
 
-const REFRESH_MS = 60 * 1000; // 현재가는 서버에서 30초 캐시하므로 1분마다면 충분
+const REFRESH_MS = 30 * 60 * 1000; // 시세는 하루 1번 바뀌는 종가라 자주 볼 필요 없음 (새 소식 확인용)
 
 // 오늘 등락률: 상승 빨강 ▲ / 하락 파랑 ▼ (색과 화살표로 같이 구분)
 function rateText(rate) {

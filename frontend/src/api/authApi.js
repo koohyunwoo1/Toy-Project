@@ -6,5 +6,6 @@ export const authApi = {
   login: (data) => http.post('/auth/login', data),
   logout: () => http.post('/auth/logout'),
   me: () => http.get('/auth/me'),
+  withdraw: () => http.delete('/auth/me'),
   providers: () => http.get('/auth/providers'),
 };

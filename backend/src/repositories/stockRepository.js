@@ -28,7 +28,7 @@ async function upsertListed(companies) {
   }
 }
 
-// KRX 상장법인목록에 없는 우선주·ETF·ETN (네이버 시세 목록 기준). KRX 종목 행은 건드리지 않는다
+// 보통주가 아닌 우선주·ETF·ETN (공공데이터 시세 목록 기준). 보통주 행은 건드리지 않는다
 async function upsertExtraSecurities(entries) {
   if (entries.length === 0) return 0;
   const result = await pool.query(

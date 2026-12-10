@@ -4,7 +4,7 @@ import { timeAgo } from "../../utils/format";
 const TABS = [
   { value: "", label: "전체" },
   { value: "DISCLOSURE", label: "공시" },
-  { value: "NEWS", label: "뉴스" },
+  // 뉴스는 NAVER API HUB 키를 받으면 다시 켠다: { value: "NEWS", label: "뉴스" },
 ];
 
 export function FeedTabs({ value, onChange }) {

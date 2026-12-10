@@ -20,7 +20,7 @@ export const calendarApi = {
 };
 
 export const chartApi = {
-  candles: (code, timeframe) => http.get(`/stocks/${code}/chart`, { params: { timeframe } }),
+  candles: (code, range) => http.get(`/stocks/${code}/chart`, { params: { range } }),
   quote: (code) => http.get(`/stocks/${code}/quote`),
 };
 
@@ -38,8 +38,6 @@ export const communityApi = {
 export const publicApi = {
   overview: () => http.get('/public/overview'),
   market: () => http.get('/public/market'),
-  sectors: (kind) => http.get(`/public/sectors/${kind}`),
-  sector: (kind, no, page) => http.get(`/public/sectors/${kind}/${no}`, { params: { page } }),
 };
 
 export const feedApi = {

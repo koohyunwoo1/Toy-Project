@@ -96,3 +96,11 @@ export function formatDateTime(value, withTime = true) {
     ...(withTime && { hour: 'numeric', minute: '2-digit' }),
   }).format(new Date(value));
 }
+
+// 거래일 '2026-12-10' → '12월 10일 (목)'
+export function formatTradeDate(ymd) {
+  if (!ymd) return '';
+  const d = new Date(`${ymd}T00:00:00+09:00`);
+  const weekday = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(d);
+  return `${Number(ymd.slice(5, 7))}월 ${Number(ymd.slice(8, 10))}일 (${weekday})`;
+}

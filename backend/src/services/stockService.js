@@ -2,7 +2,8 @@ const stockRepository = require('../repositories/stockRepository');
 const watchlistRepository = require('../repositories/watchlistRepository');
 const feedRepository = require('../repositories/feedRepository');
 const collectorService = require('./collectorService');
-const naverFinanceClient = require('../clients/naverFinanceClient');
+const publicDataClient = require('../clients/publicDataClient');
+const newsClient = require('../clients/newsClient');
 const AppError = require('../utils/AppError');
 
 const MAX_WATCHLIST = 30;
@@ -11,7 +12,8 @@ const SOURCE_TYPES = ['DISCLOSURE', 'NEWS'];
 function parsePaging(query) {
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || 30, 1), 100);
   const offset = Math.max(parseInt(query.offset, 10) || 0, 0);
-  const sourceType = SOURCE_TYPES.includes(query.type) ? query.type : null;
+  // 뉴스 키(NAVER API HUB)가 없으면 공시만 보여준다 (예전에 모은 뉴스도 숨김)
+  const sourceType = !newsClient.isConfigured() ? 'DISCLOSURE' : SOURCE_TYPES.includes(query.type) ? query.type : null;
   return { limit, offset, sourceType };
 }
 
@@ -29,25 +31,26 @@ async function search(query) {
   return stockRepository.search(q);
 }
 
-// 관심종목 + 현재가·오늘 등락 (시세를 못 불러와도 목록은 그대로 보여준다)
+// 종가·등락 (공공데이터: 최근 거래일 종가 기준, 실시간 아님)
+function toQuote(s) {
+  return { price: s.price, change: s.change, changeRate: s.changeRate, date: s.date };
+}
+
+// 관심종목 + 최근 거래일 종가·등락률 (시세를 못 불러와도 목록은 그대로 보여준다)
 async function getWatchlist(userId) {
   const items = await watchlistRepository.findByUser(userId);
   if (items.length === 0) return items;
 
-  let quotes = [];
+  let byCode = new Map();
   try {
-    quotes = await naverFinanceClient.fetchQuotes(items.map((item) => item.stock_code));
+    byCode = (await publicDataClient.fetchSnapshot()).byCode;
   } catch (error) {
     console.error('[watchlist quote]', error.message);
   }
 
-  const byCode = new Map(quotes.map((q) => [q.stockCode, q]));
   return items.map((item) => {
-    const q = byCode.get(item.stock_code);
-    return {
-      ...item,
-      quote: q ? { price: q.price, change: q.change, changeRate: q.changeRate, marketStatus: q.marketStatus } : null,
-    };
+    const s = byCode.get(item.stock_code);
+    return { ...item, quote: s ? toQuote(s) : null };
   });
 }
 
@@ -91,17 +94,25 @@ async function refreshStock(stockCode) {
   return collectorService.collectForStock(stock);
 }
 
-const TIMEFRAMES = { day: 250, week: 156, month: 120 }; // 약 1년 / 3년 / 10년
-const MINUTE_TIMEFRAMES = { min1: 1, min5: 5, min30: 30 }; // 네이버가 주는 최근 며칠치 1분 데이터를 묶어서 만든다
+// 차트는 일봉만 (공공누리 제4유형 '변경 금지' → 일봉을 주·월봉으로 합치는 가공을 하지 않는다)
+// 기간만 고른다. 공공데이터는 2020년부터 있다
+const RANGES = { '1m': 31, '3m': 92, '6m': 183, '1y': 366, '3y': 1096, all: 365 * 7 };
+const DATA_KIND = { ETF: 'etf', ETN: 'etn' };
 
-async function getChart(stockCode, timeframe) {
+async function getChart(stockCode, range) {
   const stock = await getStockOrThrow(stockCode);
-  const tf = TIMEFRAMES[timeframe] || MINUTE_TIMEFRAMES[timeframe] ? timeframe : 'day';
+  const key = RANGES[range] ? range : '1y';
   try {
-    const candles = MINUTE_TIMEFRAMES[tf]
-      ? await naverFinanceClient.fetchMinuteCandles(stock.stock_code, MINUTE_TIMEFRAMES[tf])
-      : await naverFinanceClient.fetchCandles(stock.stock_code, tf, TIMEFRAMES[tf]);
-    return { timeframe: tf, candles };
+    const rows = await publicDataClient.fetchDailyHistory(stock.stock_code, DATA_KIND[stock.security_type] || 'stock', RANGES[key]);
+    const candles = rows.map((r) => ({
+      time: r.date,
+      open: r.open,
+      high: r.high,
+      low: r.low,
+      close: r.price,
+      volume: r.volume,
+    }));
+    return { range: key, candles };
   } catch (error) {
     console.error('[chart]', error.message);
     throw new AppError(502, '시세 데이터를 불러오지 못했습니다.');
@@ -111,8 +122,8 @@ async function getChart(stockCode, timeframe) {
 async function getQuote(stockCode) {
   const stock = await getStockOrThrow(stockCode);
   try {
-    const [quote] = await naverFinanceClient.fetchQuotes([stock.stock_code]);
-    return quote || null;
+    const s = (await publicDataClient.fetchSnapshot()).byCode.get(stock.stock_code);
+    return s ? toQuote(s) : null;
   } catch (error) {
     console.error('[quote]', error.message);
     return null; // 현재가는 없어도 화면은 그려지도록

@@ -2,7 +2,7 @@ import Sparkline from "../stock/Sparkline";
 import { changeInfo, formatNumber } from "../../utils/format";
 
 // 지수 현재값 + 등락 + 최근 60거래일 미니 차트 (랜딩·주가 탭 공용)
-// asOf: 다른 지수와 기준 시각이 다를 때만 넘겨서 따로 표시 (예: 선물은 15:45 마감)
+// asOf: 다른 지수와 기준일이 다를 때만 넘겨서 따로 표시
 function IndexCard({ index, asOf }) {
   const change = changeInfo(index.change, index.changeRate, 2);
   return (

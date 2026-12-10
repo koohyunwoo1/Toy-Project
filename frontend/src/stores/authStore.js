@@ -33,6 +33,12 @@ export const useAuthStore = create((set) => ({
     return response.data.user;
   },
 
+  // 회원 탈퇴: 서버에서 계정과 관련 데이터를 지운다
+  withdraw: async () => {
+    await authApi.withdraw();
+    set({ user: null });
+  },
+
   logout: async () => {
     try {
       await authApi.logout();

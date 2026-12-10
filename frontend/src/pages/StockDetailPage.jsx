@@ -44,7 +44,7 @@ function StockDetailPage() {
       const { data } = await stockApi.refresh(code);
       const { news, disclosures } = data.result;
       const parts = [];
-      parts.push(news.error ? `뉴스 실패: ${news.error}` : `뉴스 ${news.inserted}건 추가`);
+      if (!news.skipped) parts.push(news.error ? `뉴스 실패: ${news.error}` : `뉴스 ${news.inserted}건 추가`);
       if (disclosures.skipped) parts.push(`공시 건너뜀: ${disclosures.skipped}`);
       else parts.push(disclosures.error ? `공시 실패: ${disclosures.error}` : `공시 ${disclosures.inserted}건 추가`);
       setRefreshNote(parts.join(" · "));
@@ -106,14 +106,14 @@ function StockDetailPage() {
       {refreshNote && <p className="muted">{refreshNote}</p>}
       {stock.security_type === "PREFERRED" && (
         <p className="notice">
-          우선주라 공시·뉴스는 보통주{" "}
+          우선주라 공시는 보통주{" "}
           {stock.parent_code ? <Link to={`/stocks/${stock.parent_code}`}>{stock.parent_name || stock.parent_code}</Link> : ""} 기준으로
           모아 보여드려요.
         </p>
       )}
       {(stock.security_type === "ETF" || stock.security_type === "ETN") && (
         <p className="notice">
-          {stock.security_type === "ETF" ? "ETF는" : "ETN은"} DART 공시 대상이 아니라 공시는 나오지 않아요. 차트·시세·뉴스·토론은 그대로 볼 수 있어요.
+          {stock.security_type === "ETF" ? "ETF는" : "ETN은"} DART 공시 대상이 아니라 공시는 나오지 않아요. 차트·시세·토론은 그대로 볼 수 있어요.
         </p>
       )}
       {stock.security_type === "STOCK" && !stock.has_dart && (
@@ -129,7 +129,7 @@ function StockDetailPage() {
 
       <section className="card">
         <div className="card-head">
-          <h2>공시 · 뉴스</h2>
+          <h2>공시</h2>
         </div>
         <FeedTabs value={type} onChange={setType} />
         <FeedList

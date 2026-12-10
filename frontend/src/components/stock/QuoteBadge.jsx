@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { chartApi } from "../../api/stockApi";
-import { changeInfo, formatNumber } from "../../utils/format";
+import { changeInfo, formatNumber, formatTradeDate } from "../../utils/format";
 
-// 종목 현재가 + 등락
+// 최근 거래일 종가 + 등락 (공공데이터, 실시간 아님)
 function QuoteBadge({ stockCode }) {
   const [quote, setQuote] = useState(null);
 
@@ -24,7 +24,7 @@ function QuoteBadge({ stockCode }) {
     <div className="quote">
       <strong>{formatNumber(quote.price)}원</strong>
       <span className={`change ${change.dir}`}>{change.text}</span>
-      {quote.marketStatus === "CLOSE" && <span className="tag">장 마감</span>}
+      {quote.date && <span className="tag">{formatTradeDate(quote.date)} 종가</span>}
     </div>
   );
 }
