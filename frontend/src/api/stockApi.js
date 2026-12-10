@@ -48,3 +48,9 @@ export const feedApi = {
   addComment: (id, content) => http.post(`/feed/${id}/comments`, { content }),
   removeComment: (commentId) => http.delete(`/feed/comments/${commentId}`),
 };
+
+// 방문자 수: 하루 한 번 방문 신호 / 관리자 통계
+export const adminApi = {
+  recordVisit: () => http.post('/visits'),
+  visitStats: () => http.get('/visits/stats'),
+};

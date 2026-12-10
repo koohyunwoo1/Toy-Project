@@ -66,6 +66,11 @@ function UserMenu() {
           <button type="button" role="menuitem" onClick={handleLogout}>
             로그아웃
           </button>
+          {user.isAdmin && (
+            <Link to="/admin/visits" role="menuitem" className="user-menu-link" onClick={() => setOpen(false)}>
+              방문 통계
+            </Link>
+          )}
           <Link to="/privacy" role="menuitem" className="user-menu-link" onClick={() => setOpen(false)}>
             개인정보처리방침
           </Link>

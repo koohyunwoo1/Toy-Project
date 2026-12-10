@@ -12,6 +12,7 @@ const calendarRoutes = require('./routes/calendarRoutes');
 const communityRoutes = require('./routes/communityRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const feedRoutes = require('./routes/feedRoutes');
+const visitRoutes = require('./routes/visitRoutes');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 const collectorService = require('./services/collectorService');
 const pool = require('./config/db');
@@ -56,6 +57,7 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/feed', feedRoutes);
+app.use('/api/visits', visitRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

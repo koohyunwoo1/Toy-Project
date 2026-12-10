@@ -125,3 +125,12 @@ CREATE TABLE IF NOT EXISTS feed_comments (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_feed_comments_item ON feed_comments (feed_item_id, created_at);
+
+-- 일별 방문자 (관리자만 보는 통계). IP 는 저장하지 않고 '날짜 + IP + 브라우저 + 비밀값' 해시만 → 되돌릴 수 없음
+-- 같은 날 같은 해시는 1번만 → 행 수 = 그날 방문자 수. 90일 지난 행은 자동 삭제
+CREATE TABLE IF NOT EXISTS daily_visits (
+  visit_date    DATE        NOT NULL,
+  visitor_hash  CHAR(64)    NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (visit_date, visitor_hash)
+);
