@@ -184,3 +184,39 @@ bash deploy/deploy.sh
 
 - DB 는 로컬과 **같은 Neon DB** 를 쓴다. 로컬에서 만든 테스트 계정·글이 운영에도 보이므로, 나중에 분리하려면 Neon 콘솔에서 운영용 브랜치를 만들어 `DATABASE_URL` 만 바꾸면 된다.
 - 백엔드는 1개만 실행한다 (`ecosystem.config.cjs` 의 `instances: 1`). 여러 개 띄우면 60분 수집이 중복으로 돈다.
+
+---
+
+## CI/CD (master 에 머지하면 자동 배포)
+
+`.github/workflows/ci-cd.yml`
+
+- **PR** → 프론트 린트·빌드, 백엔드 문법 검사
+- **master 푸시(머지)** → 검사 통과 후 GitHub 가 서버에 SSH 로 접속해 `deploy/deploy.sh` 실행
+- 수동 실행: GitHub → Actions → CI/CD → **Run workflow**
+
+### 1회 설정 (서버)
+
+GitHub 전용 배포 키를 따로 만든다. 이 키로는 **deploy.sh 실행만** 할 수 있게 제한한다 (셸 접속·포트포워딩 불가).
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C github-actions-deploy
+echo "command=\"cd ~/Toy-Project && bash deploy/deploy.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat ~/.ssh/github_deploy.pub)" >> ~/.ssh/authorized_keys
+
+cat ~/.ssh/github_deploy                                                # → SSH_PRIVATE_KEY (BEGIN~END 줄 포함 전체)
+echo "$(curl -s ifconfig.me) $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"   # → SSH_KNOWN_HOSTS
+rm ~/.ssh/github_deploy                                                 # GitHub 에 넣은 뒤 서버의 개인키는 삭제
+```
+
+### 1회 설정 (GitHub)
+
+저장소 → **Settings → Secrets and variables → Actions → New repository secret**
+
+| Name | Value |
+|---|---|
+| `SSH_HOST` | 서버 공인 IP |
+| `SSH_USER` | `ubuntu` |
+| `SSH_PRIVATE_KEY` | 위 `cat ~/.ssh/github_deploy` 출력 전체 |
+| `SSH_KNOWN_HOSTS` | 위 `echo ...` 출력 한 줄 |
+
+자동 배포를 끊으려면 서버 `~/.ssh/authorized_keys` 에서 `github-actions-deploy` 줄을 지우면 된다.

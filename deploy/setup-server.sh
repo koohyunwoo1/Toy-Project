@@ -12,7 +12,9 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "▶ 1/7 패키지 업데이트 + Nginx, git, certbot 설치"
 sudo apt-get update -y
-sudo apt-get install -y nginx git curl rsync certbot python3-certbot-nginx
+# fail2ban: SSH 접속을 계속 실패하는 IP 를 자동 차단 (공인 IP 서버는 봇이 항상 두드림)
+sudo apt-get install -y nginx git curl rsync certbot python3-certbot-nginx fail2ban unattended-upgrades
+sudo systemctl enable --now fail2ban
 
 echo "▶ 2/7 Node.js 24 LTS 설치"
 if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 22 ]; then
