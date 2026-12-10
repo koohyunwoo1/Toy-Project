@@ -110,6 +110,8 @@ function parseSecurity(row, type) {
 function parseIndex(row) {
   return {
     name: row.idxNm,
+    series: row.idxCsf, // KOSPI시리즈 / KOSDAQ시리즈 / KRX시리즈 / 테마지수
+    count: num(row.epyItmsCnt), // 구성 종목 수
     date: ymdToIso(String(row.basDt)),
     value: num(row.clpr),
     change: num(row.vs),
@@ -160,15 +162,16 @@ function fetchDailyHistory(stockCode, kind = 'stock', days = 365) {
 }
 
 // 지수 일별 시세 (오래된 순). idxNm 은 정확한 지수명 ('코스피', '코스닥', '코스피 200', '코스닥 150')
+// 업종 지수는 코스피·코스닥에 같은 이름이 있어서('IT 서비스') series 로 구분한다
 // 2024-12 이후 일부 지수명이 바뀌어서, 띄어쓰기가 없는 이름('코스피200')도 한 번 더 찾아본다
-function fetchIndexHistory(idxNm, days = 90) {
-  return cached(`index:${idxNm}:${days}`, 30 * 60 * 1000, async () => {
+function fetchIndexHistory(idxNm, days = 90, series = null) {
+  return cached(`index:${idxNm}:${series}:${days}`, 30 * 60 * 1000, async () => {
     const names = [...new Set([idxNm, idxNm.replaceAll(' ', '')])];
     for (const name of names) {
       const rows = await requestAll('index', { idxNm: name, beginBasDt: ymdDaysAgo(days) });
       const list = rows
         .map(parseIndex)
-        .filter((r) => r.name === name)
+        .filter((r) => r.name === name && (!series || r.series === series))
         .sort((a, b) => a.date.localeCompare(b.date));
       if (list.length > 0) return list;
     }
@@ -176,4 +179,13 @@ function fetchIndexHistory(idxNm, days = 90) {
   });
 }
 
-module.exports = { isConfigured, fetchLatestDate, fetchSnapshot, fetchDailyHistory, fetchIndexHistory };
+// 최근 거래일의 전체 지수 (약 170개, 업종 지수 포함)
+function fetchIndexSnapshot() {
+  return cached('index-snapshot', 30 * 60 * 1000, async () => {
+    const basDt = await fetchLatestDate();
+    const rows = await requestAll('index', { basDt });
+    return { date: ymdToIso(basDt), list: rows.map(parseIndex) };
+  });
+}
+
+module.exports = { isConfigured, fetchLatestDate, fetchSnapshot, fetchDailyHistory, fetchIndexHistory, fetchIndexSnapshot };

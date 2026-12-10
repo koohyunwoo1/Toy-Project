@@ -38,6 +38,8 @@ export const communityApi = {
 export const publicApi = {
   overview: () => http.get('/public/overview'),
   market: () => http.get('/public/market'),
+  sectors: () => http.get('/public/sectors'),
+  sectorHistory: (market, name) => http.get(`/public/sectors/${market}/history`, { params: { name } }),
 };
 
 export const feedApi = {

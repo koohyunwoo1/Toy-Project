@@ -2677,3 +2677,119 @@ a.btn-ghost {
     white-space: normal;
   }
 }
+
+/* ---------- 업종별 등락 (주가 탭) ---------- */
+.sectors-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.sectors-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sector-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sector-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.sector-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 140px) minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sector-row:hover,
+.sector-row[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+
+.sector-row .rank {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.sector-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sector-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.sector-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+
+.sector-bar i.up {
+  background: var(--up);
+}
+
+.sector-bar i.down {
+  background: var(--down);
+}
+
+.sector-row .change {
+  font-weight: 700;
+  text-align: right;
+}
+
+.sector-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 14px 40px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sector-detail > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .sector-row {
+    grid-template-columns: 22px minmax(0, 1fr) 70px;
+  }
+
+  .sector-bar {
+    display: none;
+  }
+
+  .sector-detail {
+    padding-left: 4px;
+  }
+}
