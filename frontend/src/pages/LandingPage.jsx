@@ -3,16 +3,16 @@ import { Link } from "react-router-dom";
 import { publicApi } from "../api/stockApi";
 import IndexCard from "../components/market/IndexCard";
 import KakaoButton from "../components/auth/KakaoButton";
-import { changeInfo, formatDay, formatMarketValue, formatNumber, timeAgo } from "../utils/format";
+import { changeInfo, formatDay, formatMarketValue, formatNumber, formatTradeDate, timeAgo } from "../utils/format";
 import Brand from "../components/layout/Brand";
 import ThemeToggle from "../components/layout/ThemeToggle";
 import { BRAND_NAME } from "../utils/brand";
 
 const FEATURES = [
   { icon: "📑", title: "DART 공시 자동 수집", text: "관심종목의 공시를 금융감독원 전자공시에서 바로 가져와요." },
-  { icon: "📰", title: "뉴스 모아보기", text: "흩어진 종목 뉴스를 시간순으로 한 피드에 모아 드려요." },
-  { icon: "📈", title: "분봉부터 월봉까지", text: "1분·5분·30분봉과 일·주·월봉 캔들, 거래량, 이동평균선으로 흐름을 확인해요." },
-  { icon: "🔺", title: "관심종목 등락", text: "내 관심종목이 오늘 몇 % 올랐는지, 내렸는지 한눈에 봐요." },
+  { icon: "📰", title: "내 피드", text: "관심종목 공시를 시간순으로 한 피드에 모아 드려요." },
+  { icon: "📈", title: "일봉 차트", text: "2020년부터의 일별 캔들과 거래량으로 흐름을 확인해요." },
+  { icon: "🔺", title: "관심종목 등락", text: "내 관심종목이 최근 거래일에 몇 % 올랐는지, 내렸는지 한눈에 봐요." },
   { icon: "🗓️", title: "경제 캘린더", text: "금통위·FOMC 금리 결정일과 관심종목 공시를 달력으로." },
   { icon: "💬", title: "종목 토론", text: "종목별 게시판에서 다른 투자자들과 의견을 나눠요." },
 ];
@@ -21,8 +21,8 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 const STEPS = [
   { title: "관심종목 등록", text: "'하이'만 쳐도 SK하이닉스가 나와요. 삼전, 하닉 같은 줄임말도 OK." },
-  { title: "자동으로 모아보기", text: "공시와 뉴스가 1시간마다 자동으로 수집돼 내 피드에 쌓여요." },
-  { title: "흐름 파악 & 토론", text: "차트와 공시·뉴스로 상황을 파악하고 토론방에서 의견을 나눠요." },
+  { title: "자동으로 모아보기", text: "공시가 1시간마다 자동으로 수집돼 내 피드에 쌓여요." },
+  { title: "흐름 파악 & 토론", text: "차트와 공시로 상황을 파악하고 토론방에서 의견을 나눠요." },
 ];
 
 function LandingPage() {
@@ -66,7 +66,7 @@ function LandingPage() {
             <span>한 곳에서 빠르게.</span>
           </h1>
           <p>
-            공시, 뉴스, 차트, 경제 일정, 종목 토론까지.
+            공시, 차트, 경제 일정, 종목 토론까지.
             <br />
             여기저기 찾아다니지 말고 한 화면에서 확인하세요.
           </p>
@@ -86,7 +86,7 @@ function LandingPage() {
         <div className="lp-market-card" id="market">
           <div className="lp-market-head">
             <strong>오늘의 시장</strong>
-            <span className="muted">실시간 · 네이버 금융</span>
+            <span className="muted">{data?.indices[0]?.date ? `${formatTradeDate(data.indices[0].date)} 종가 · ` : ""}금융위원회</span>
           </div>
           {!data && <p className="muted">시세 불러오는 중...</p>}
           {data?.indices.map((index) => (
@@ -245,9 +245,14 @@ function LandingPage() {
         <div>
           <strong>{BRAND_NAME}</strong>
           <p>
-            데이터 출처: 금융감독원 DART, KRX, 네이버 금융, 각 언론사.
+            데이터 출처: 금융감독원 DART, KRX, 금융위원회(공공데이터포털, 공공누리 제4유형).
             <br />
             제공되는 정보는 투자 참고용이며 투자 권유가 아닙니다. 투자 판단의 책임은 본인에게 있습니다.
+          </p>
+          <p>
+            <Link to="/privacy">
+              <strong>개인정보처리방침</strong>
+            </Link>
           </p>
         </div>
         <span>© {CURRENT_YEAR} {BRAND_NAME}</span>

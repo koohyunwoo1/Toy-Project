@@ -123,7 +123,13 @@ async function loginWithSocial(provider, profile) {
   });
 }
 
+async function withdraw(userId) {
+  const deleted = await userRepository.deleteUser(userId);
+  if (!deleted) throw new AppError(404, '이미 탈퇴했거나 없는 계정입니다.');
+}
+
 module.exports = {
+  withdraw,
   loginWithSocial,
   signup,
   login,

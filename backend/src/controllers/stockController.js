@@ -19,7 +19,7 @@ async function refresh(req, res) {
 }
 
 async function chart(req, res) {
-  res.json({ success: true, ...(await stockService.getChart(req.params.code, req.query.timeframe)) });
+  res.json({ success: true, ...(await stockService.getChart(req.params.code, req.query.range)) });
 }
 
 async function quote(req, res) {

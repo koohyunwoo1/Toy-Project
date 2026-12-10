@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS idx_market_events_date ON market_events (event_date);
 -- ===== 검색 개선: 시가총액 순 정렬, 초성 검색, 별칭(삼전·하닉 등) =====
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS market_value BIGINT;        -- 시가총액(억원)
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS name_chosung VARCHAR(100);  -- 'ㅅㅅㅈㅈ'
--- 종목 종류: STOCK(KRX 상장법인) / PREFERRED(우선주) / ETF / ETN — 뒤의 셋은 네이버 시세 목록에서 채운다
+-- 종목 종류: STOCK(보통주) / PREFERRED(우선주) / ETF / ETN — 공공데이터 시세 목록으로 구분한다
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS security_type VARCHAR(10) NOT NULL DEFAULT 'STOCK';
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS parent_code VARCHAR(6);    -- 우선주의 보통주 종목코드
 CREATE INDEX IF NOT EXISTS idx_stocks_market_value ON stocks (market_value DESC NULLS LAST);

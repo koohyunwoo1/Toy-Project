@@ -1,6 +1,6 @@
 // 로그인 전 랜딩 페이지에 보여줄 공개 데이터
 const pool = require('../config/db');
-const naverFinanceClient = require('../clients/naverFinanceClient');
+const publicDataClient = require('../clients/publicDataClient');
 const calendarService = require('./calendarService');
 const stockRepository = require('../repositories/stockRepository');
 
@@ -14,68 +14,94 @@ async function safe(promise, fallback) {
   }
 }
 
-async function getIndices() {
-  const result = [];
-  for (const code of ['KOSPI', 'KOSDAQ']) {
-    const [index, candles] = await Promise.all([
-      naverFinanceClient.fetchIndex(code),
-      naverFinanceClient.fetchCandles(code, 'day', 60),
-    ]);
-    result.push({ ...index, spark: candles.map((c) => ({ time: c.time, close: c.close })) });
-  }
-  return result;
-}
+// 시세 출처: 공공데이터포털 금융위원회 API (최근 거래일 종가 기준, 하루 1번 갱신)
+// 화면 단위에 맞추는 것 말고는 값을 가공하지 않는다 (공공누리 제4유형 '변경 금지')
 
-// 로그인 후 대시보드 상단 '오늘의 시장'
-// 야간선물은 네이버에서 받을 수 없어 코스피200 선물(정규장)로 대신 보여준다
-const BOARD_INDICES = [
-  { code: 'KOSPI', name: '코스피' },
-  { code: 'KOSDAQ', name: '코스닥' },
-  { code: 'KPI200', name: '코스피 200' },
-  { code: 'KQI150', name: '코스닥 150' },
-  { code: 'FUT', name: '코스피200 선물', note: '정규장' },
+// 지수 이름은 공공데이터의 지수명 그대로
+const LANDING_INDICES = [
+  { code: 'KOSPI', idxNm: '코스피' },
+  { code: 'KOSDAQ', idxNm: '코스닥' },
 ];
+const BOARD_INDICES = [...LANDING_INDICES, { code: 'KPI200', idxNm: '코스피 200' }, { code: 'KQI150', idxNm: '코스닥 150' }];
 
-async function getBoardIndex({ code, name, note }) {
-  const [index, candles] = await Promise.all([
-    naverFinanceClient.fetchIndex(code),
-    naverFinanceClient.fetchCandles(code, 'day', 60).catch(() => []), // 미니 차트는 없어도 됨
-  ]);
-  return { ...index, name, note: note || null, spark: candles.map((c) => ({ time: c.time, close: c.close })) };
+// 최근 60거래일 + 마지막 날 값
+async function getIndex({ code, idxNm }) {
+  const rows = await publicDataClient.fetchIndexHistory(idxNm, 100);
+  const last = rows[rows.length - 1];
+  if (!last) throw new Error(`${idxNm} 지수 데이터 없음`);
+  return {
+    code,
+    name: idxNm,
+    value: last.value,
+    change: last.change,
+    changeRate: last.changeRate,
+    date: last.date,
+    spark: rows.slice(-60).map((r) => ({ time: r.date, close: r.value })),
+  };
 }
 
-// 증권사 상승률·하락률 순위처럼 조건 없이 그대로 보여준다
-const MOVERS_COUNT = 20;
+async function getIndices(defs) {
+  const list = await Promise.all(defs.map((def) => safe(getIndex(def), null)));
+  return list.filter(Boolean);
+}
 
-function getMovers(direction, market) {
-  return naverFinanceClient.fetchMovers(direction, market, MOVERS_COUNT);
+// 화면용 단위: 거래대금 백만원, 시가총액 억원
+function toRow(s) {
+  return {
+    stockCode: s.stockCode,
+    name: s.name,
+    market: s.market,
+    price: s.price,
+    change: s.change,
+    changeRate: s.changeRate,
+    tradingValue: s.tradingValue == null ? null : Math.round(s.tradingValue / 1e6),
+    marketValue: s.marketValue == null ? null : Math.round(s.marketValue / 1e8),
+    date: s.date,
+  };
+}
+
+// 등락률 순위 (보통주·우선주, 시장별 상위 10) — 정렬만 하고 값은 그대로
+const MOVERS_COUNT = 10;
+
+function rankMovers(list, market, direction) {
+  const sorted = list
+    .filter((s) => s.type === 'STOCK' && s.market === market && s.changeRate != null)
+    .sort((a, b) => (direction === 'up' ? b.changeRate - a.changeRate : a.changeRate - b.changeRate));
+  return sorted.slice(0, MOVERS_COUNT).map(toRow);
 }
 
 async function getMarketBoard() {
-  const [indices, kospiUp, kosdaqUp, kospiDown, kosdaqDown] = await Promise.all([
-    Promise.all(BOARD_INDICES.map((def) => safe(getBoardIndex(def), null))).then((list) => list.filter(Boolean)),
-    safe(getMovers('up', 'KOSPI'), []),
-    safe(getMovers('up', 'KOSDAQ'), []),
-    safe(getMovers('down', 'KOSPI'), []),
-    safe(getMovers('down', 'KOSDAQ'), []),
-  ]);
+  const [indices, snapshot] = await Promise.all([getIndices(BOARD_INDICES), safe(publicDataClient.fetchSnapshot(), null)]);
+  const list = snapshot?.list || [];
+
+  const lists = {
+    up: { KOSPI: rankMovers(list, 'KOSPI', 'up'), KOSDAQ: rankMovers(list, 'KOSDAQ', 'up') },
+    down: { KOSPI: rankMovers(list, 'KOSPI', 'down'), KOSDAQ: rankMovers(list, 'KOSDAQ', 'down') },
+  };
+
   // 상세 페이지가 있는 종목만 링크하도록 표시 (DB 조회가 실패하면 전부 링크 없이)
-  const lists = [kospiUp, kosdaqUp, kospiDown, kosdaqDown];
-  const known = await safe(stockRepository.findExistingCodes(lists.flat().map((s) => s.stockCode)), new Set());
-  const mark = (list) => list.map((s) => ({ ...s, hasPage: known.has(s.stockCode) }));
+  const all = [...lists.up.KOSPI, ...lists.up.KOSDAQ, ...lists.down.KOSPI, ...lists.down.KOSDAQ];
+  const known = await safe(stockRepository.findExistingCodes(all.map((s) => s.stockCode)), new Set());
+  const mark = (rows) => rows.map((s) => ({ ...s, hasPage: known.has(s.stockCode) }));
 
   return {
+    date: snapshot?.date || indices[0]?.date || null, // 기준 거래일
     indices,
     movers: {
-      up: { KOSPI: mark(kospiUp), KOSDAQ: mark(kosdaqUp) },
-      down: { KOSPI: mark(kospiDown), KOSDAQ: mark(kosdaqDown) },
+      up: { KOSPI: mark(lists.up.KOSPI), KOSDAQ: mark(lists.up.KOSDAQ) },
+      down: { KOSPI: mark(lists.down.KOSPI), KOSDAQ: mark(lists.down.KOSDAQ) },
     },
   };
 }
 
+// 랜딩: 코스피 시가총액 상위 8
 async function getTopStocks() {
-  const { stocks } = await naverFinanceClient.fetchMarketValuePage('KOSPI', 1, 8);
-  return stocks;
+  const { list } = await publicDataClient.fetchSnapshot();
+  return list
+    .filter((s) => s.type === 'STOCK' && s.market === 'KOSPI' && s.marketValue)
+    .sort((a, b) => b.marketValue - a.marketValue)
+    .slice(0, 8)
+    .map(toRow);
 }
 
 async function getRecentDisclosures() {
@@ -103,7 +129,7 @@ async function getLatestPosts() {
 
 async function getOverview() {
   const [indices, topStocks, events, disclosures, posts] = await Promise.all([
-    safe(getIndices(), []),
+    safe(getIndices(LANDING_INDICES), []),
     safe(getTopStocks(), []),
     safe(calendarService.getUpcoming(4), []),
     safe(getRecentDisclosures(), []),

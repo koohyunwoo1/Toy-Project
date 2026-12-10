@@ -103,7 +103,36 @@ async function refreshSocialProfile(userId, { nickname, profileImageUrl, default
   return result.rows[0];
 }
 
+// 회원 탈퇴: 계정과 관심종목·글·댓글·좋아요·소셜 연결을 모두 지운다 (FK ON DELETE CASCADE)
+// 남의 글에 남긴 좋아요·댓글이 사라지므로 그 글의 숫자를 먼저 맞춰 둔다
+async function deleteUser(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `UPDATE posts p SET like_count = GREATEST(p.like_count - 1, 0)
+       FROM post_likes l WHERE l.post_id = p.id AND l.user_id = $1 AND p.user_id <> $1`,
+      [userId]
+    );
+    await client.query(
+      `UPDATE posts p SET comment_count = GREATEST(p.comment_count - c.cnt, 0)
+       FROM (SELECT post_id, COUNT(*)::int AS cnt FROM comments WHERE user_id = $1 GROUP BY post_id) c
+       WHERE c.post_id = p.id AND p.user_id <> $1`,
+      [userId]
+    );
+    const result = await client.query('DELETE FROM users WHERE id = $1', [userId]);
+    await client.query('COMMIT');
+    return result.rowCount > 0;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
+  deleteUser,
   refreshSocialProfile,
   findByIdentity,
   createSocialUser,

@@ -85,7 +85,15 @@ function providers(req, res) {
   res.json({ success: true, kakao: kakaoClient.isConfigured() });
 }
 
+// 회원 탈퇴 (개인정보처리방침의 파기 절차)
+async function withdraw(req, res) {
+  await authService.withdraw(req.userId);
+  clearToken(res);
+  res.json({ success: true });
+}
+
 module.exports = {
+  withdraw,
   kakaoStart,
   kakaoCallback,
   providers,

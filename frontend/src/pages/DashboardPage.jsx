@@ -60,7 +60,7 @@ function DashboardPage() {
           showStock
           emptyText={
             watchCount === 0
-              ? "관심종목을 추가하면 공시와 뉴스가 여기에 모여요."
+              ? "관심종목을 추가하면 공시가 여기에 모여요."
               : "아직 수집된 소식이 없어요. 잠시 후 새로고침해 보세요."
           }
         />

@@ -38,9 +38,10 @@ async function collectDisclosures(stock) {
 
 async function collectNews(stock) {
   // 우선주는 제목에 '삼성전자우'가 거의 안 나와서 보통주 이름으로 찾는다
+  if (!newsClient.isConfigured()) return { skipped: 'NAVER_CLIENT_ID/SECRET 미설정 (뉴스 수집 안 함)' };
   const list = await newsClient.searchNews(stock.parent_name || stock.corp_name);
   const inserted = await feedRepository.insertMany(stock.stock_code, 'NEWS', list);
-  return { provider: newsClient.provider(), fetched: list.length, inserted };
+  return { fetched: list.length, inserted };
 }
 
 async function runCollect(stock) {
