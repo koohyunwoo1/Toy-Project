@@ -81,12 +81,15 @@ function startCollectorSchedule() {
   const minutes = Number(process.env.COLLECT_INTERVAL_MINUTES ?? 60);
   if (!minutes) return;
 
-  setInterval(() => {
+  const run = () =>
     collectorService
       .collectAll()
       .then((results) => console.log(`[collect] ${results.length}개 종목 수집 완료`))
       .catch((error) => console.error('[collect] 실패:', error.message));
-  }, minutes * 60 * 1000);
+
+  // 재배포로 자주 재시작돼도 수집이 밀리지 않게 시작하자마자 한 번 돌린다
+  run();
+  setInterval(run, minutes * 60 * 1000);
 
   console.log(`[collect] ${minutes}분마다 관심종목 수집`);
 }

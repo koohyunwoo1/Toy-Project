@@ -104,7 +104,7 @@ function StockDetailPage() {
             {isWatched ? "★ 관심종목 해제" : "☆ 관심종목 추가"}
           </button>
           <button type="button" className="btn-ghost" onClick={handleRefresh} disabled={refreshing}>
-            {refreshing ? "수집 중..." : "지금 수집하기"}
+            {refreshing ? "업데이트 중..." : "최신 업데이트"}
           </button>
         </div>
       </div>
@@ -133,7 +133,7 @@ function StockDetailPage() {
           loading={feed.loading}
           hasMore={feed.hasMore}
           onLoadMore={feed.loadMore}
-          emptyText="수집된 소식이 없어요. '지금 수집하기'를 눌러 보세요."
+          emptyText="업데이트된 소식이 없어요. '최신 업데이트'를 눌러 보세요."
         />
       </section>
 
