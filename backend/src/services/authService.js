@@ -11,7 +11,7 @@ async function signup({ username, email, password }) {
   }
 
   if (username.length > 50) {
-    throw new Error('아이디는 50자 이하여야 합니다.');
+    throw new Error('닉네임은 50자 이하여야 합니다.');
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

@@ -34,7 +34,7 @@ function SignUpForm() {
       <h1>회원가입</h1>
 
       <div>
-        <label htmlFor="username">아이디</label>
+        <label htmlFor="username">닉네임</label>
         <input
           id="username"
           value={username}
