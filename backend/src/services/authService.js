@@ -2,6 +2,7 @@
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
 const AppError = require('../utils/AppError');
+const { isAdmin } = require('../utils/admin');
 
 async function signup({ username, email, password }) {
   username = username?.trim();
@@ -80,6 +81,7 @@ async function login({ email, password }) {
     id: user.id,
     username: user.username,
     email: user.email,
+    isAdmin: isAdmin(user.id),
   };
 }
 
@@ -90,7 +92,7 @@ async function getMe(userId) {
     throw new AppError(401, '사용자를 찾을 수 없습니다. 다시 로그인해 주세요.');
   }
 
-  return user;
+  return { ...user, isAdmin: isAdmin(user.id) };
 }
 
 // 소셜 로그인: 이미 연결된 계정 → 그대로, 인증된 같은 이메일 계정 → 연결, 없으면 새로 가입

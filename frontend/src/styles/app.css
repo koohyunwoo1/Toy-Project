@@ -2793,3 +2793,79 @@ a.btn-ghost {
     padding-left: 4px;
   }
 }
+
+/* ---------- 관리자: 방문 통계 ---------- */
+.admin-page {
+  display: grid;
+  gap: 20px;
+}
+
+.admin-page .page-head {
+  margin-bottom: 0;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.admin-stat {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-stat strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-bars {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit-bars li {
+  display: grid;
+  grid-template-rows: 18px 1fr 18px;
+  height: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.visit-bar-value,
+.visit-bar-date {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.visit-bars li > .visit-bar {
+  align-self: end;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent, var(--up));
+}
+
+@media (max-width: 640px) {
+  .visit-bar-date {
+    font-size: 0;
+  }
+
+  .visit-bars li:nth-child(5n) .visit-bar-date,
+  .visit-bars li:last-child .visit-bar-date {
+    font-size: 10px;
+  }
+
+  .visit-bar-value {
+    font-size: 9px;
+  }
+}
