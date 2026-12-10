@@ -1,5 +1,5 @@
 // 카카오 로그인 버튼 (카카오 디자인 가이드: 노란 배경 #FEE500, 검정 심볼)
-const KAKAO_LOGIN_URL = `${import.meta.env.VITE_API_BASE_URL}/api/auth/kakao`;
+const KAKAO_LOGIN_URL = `${import.meta.env.VITE_API_BASE_URL || ''}/api/auth/kakao`;
 
 function KakaoButton({ label = "카카오로 시작하기" }) {
   return (

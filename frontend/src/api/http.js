@@ -2,7 +2,8 @@
 import axios from 'axios';
 
 const http = axios.create({
-  baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`,
+  // 비워 두면 같은 도메인의 /api 로 요청한다 (배포: Nginx 가 백엔드로 넘겨 줌)
+  baseURL: `${import.meta.env.VITE_API_BASE_URL || ''}/api`,
   withCredentials: true, // 로그인 쿠키(httpOnly)를 함께 보냄
   headers: {
     'Content-Type': 'application/json',
