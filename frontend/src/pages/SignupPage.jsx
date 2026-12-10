@@ -1,10 +1,11 @@
 import SignupForm from "../components/auth/SignUpForm";
+import AuthLayout from "../components/auth/AuthLayout";
 
 function SignupPage() {
   return (
-    <main>
+    <AuthLayout>
       <SignupForm />
-    </main>
+    </AuthLayout>
   );
 }
 

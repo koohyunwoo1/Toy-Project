@@ -12,6 +12,15 @@ async function findByEmail(email) {
   return result.rows[0] || null;
 }
 
+async function findById(id) {
+  const result = await pool.query(
+    `SELECT id, username, email, profile_image_url FROM users WHERE id = $1`,
+    [id]
+  );
+
+  return result.rows[0] || null;
+}
+
 async function createUser({ username, email, password }) {
   const result = await pool.query(
     `INSERT INTO users (
@@ -35,7 +44,71 @@ async function createUser({ username, email, password }) {
   return result.rows[0];
 }
 
+async function findByIdentity(provider, providerUserId) {
+  const result = await pool.query(
+    `SELECT u.id, u.username, u.email, u.profile_image_url
+     FROM user_identities i JOIN users u ON u.id = i.user_id
+     WHERE i.provider = $1 AND i.provider_user_id = $2`,
+    [provider, providerUserId]
+  );
+  return result.rows[0] || null;
+}
+
+// 소셜 가입: 사용자 생성 + 계정 연결을 한 트랜잭션으로
+async function createSocialUser({ provider, providerUserId, username, email, profileImageUrl }) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO users (username, email, password, profile_image_url, created_at, updated_at)
+       VALUES ($1, $2, NULL, $3,
+               TO_CHAR(NOW() AT TIME ZONE 'Asia/Seoul', 'YYYYMMDDHH24MISS'),
+               TO_CHAR(NOW() AT TIME ZONE 'Asia/Seoul', 'YYYYMMDDHH24MISS'))
+       RETURNING id, username, email, profile_image_url`,
+      [username, email, profileImageUrl]
+    );
+    const user = result.rows[0];
+    await client.query(
+      `INSERT INTO user_identities (provider, provider_user_id, user_id) VALUES ($1, $2, $3)`,
+      [provider, providerUserId, user.id]
+    );
+    await client.query('COMMIT');
+    return user;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function linkIdentity({ provider, providerUserId, userId }) {
+  await pool.query(
+    `INSERT INTO user_identities (provider, provider_user_id, user_id) VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    [provider, providerUserId, userId]
+  );
+}
+
+// 소셜 로그인 때 받은 프로필 반영. 사용자가 직접 바꾼 닉네임은 덮어쓰지 않도록 기본값일 때만 교체
+async function refreshSocialProfile(userId, { nickname, profileImageUrl, defaultName }) {
+  const result = await pool.query(
+    `UPDATE users
+     SET username = CASE WHEN username = $4 AND $2::text IS NOT NULL THEN $2 ELSE username END,
+         profile_image_url = COALESCE($3, profile_image_url)
+     WHERE id = $1
+     RETURNING id, username, email, profile_image_url`,
+    [userId, nickname, profileImageUrl, defaultName]
+  );
+  return result.rows[0];
+}
+
 module.exports = {
+  refreshSocialProfile,
+  findByIdentity,
+  createSocialUser,
+  linkIdentity,
   findByEmail,
+  findById,
   createUser,
 };
