@@ -20,6 +20,16 @@ export function HomeIcon() {
   );
 }
 
+export function ChartIcon() {
+  return (
+    <svg {...common}>
+      <path d="M4 19h16" />
+      <path d="M5 15l4-4 3 3 6-7" />
+      <path d="M15 7h3v3" />
+    </svg>
+  );
+}
+
 export function ChatIcon() {
   return (
     <svg {...common}>

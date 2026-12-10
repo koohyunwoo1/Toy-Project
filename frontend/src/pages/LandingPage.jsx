@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { publicApi } from "../api/stockApi";
-import Sparkline from "../components/stock/Sparkline";
+import IndexCard from "../components/market/IndexCard";
 import KakaoButton from "../components/auth/KakaoButton";
 import { changeInfo, formatDay, formatMarketValue, formatNumber, timeAgo } from "../utils/format";
 import Brand from "../components/layout/Brand";
@@ -11,8 +11,8 @@ import { BRAND_NAME } from "../utils/brand";
 const FEATURES = [
   { icon: "📑", title: "DART 공시 자동 수집", text: "관심종목의 공시를 금융감독원 전자공시에서 바로 가져와요." },
   { icon: "📰", title: "뉴스 모아보기", text: "흩어진 종목 뉴스를 시간순으로 한 피드에 모아 드려요." },
-  { icon: "📈", title: "일·주·월봉 차트", text: "캔들, 거래량, 이동평균선으로 흐름을 한눈에 확인해요." },
-  { icon: "✨", title: "AI 브리핑", text: "최근 7일 공시와 뉴스를 AI가 읽고 핵심만 정리해요." },
+  { icon: "📈", title: "분봉부터 월봉까지", text: "1분·5분·30분봉과 일·주·월봉 캔들, 거래량, 이동평균선으로 흐름을 확인해요." },
+  { icon: "🔺", title: "관심종목 등락", text: "내 관심종목이 오늘 몇 % 올랐는지, 내렸는지 한눈에 봐요." },
   { icon: "🗓️", title: "경제 캘린더", text: "금통위·FOMC 금리 결정일과 관심종목 공시를 달력으로." },
   { icon: "💬", title: "종목 토론", text: "종목별 게시판에서 다른 투자자들과 의견을 나눠요." },
 ];
@@ -22,26 +22,8 @@ const CURRENT_YEAR = new Date().getFullYear();
 const STEPS = [
   { title: "관심종목 등록", text: "'하이'만 쳐도 SK하이닉스가 나와요. 삼전, 하닉 같은 줄임말도 OK." },
   { title: "자동으로 모아보기", text: "공시와 뉴스가 1시간마다 자동으로 수집돼 내 피드에 쌓여요." },
-  { title: "흐름 파악 & 토론", text: "차트와 AI 브리핑으로 상황을 파악하고 토론방에서 의견을 나눠요." },
+  { title: "흐름 파악 & 토론", text: "차트와 공시·뉴스로 상황을 파악하고 토론방에서 의견을 나눠요." },
 ];
-
-function IndexCard({ index }) {
-  const change = changeInfo(index.change, index.changeRate, 2);
-  return (
-    <div className="index-card">
-      <div>
-        <span className="index-name">{index.name}</span>
-        <strong>{formatNumber(index.value, 2)}</strong>
-        <span className={`change ${change.dir}`}>{change.text}</span>
-      </div>
-      <Sparkline
-        points={index.spark}
-        color={change.dir === "down" ? "var(--down)" : "var(--up)"}
-        label={`${index.name} 최근 60거래일 흐름`}
-      />
-    </div>
-  );
-}
 
 function LandingPage() {
   const [data, setData] = useState(null);

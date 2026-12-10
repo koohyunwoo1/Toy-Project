@@ -73,19 +73,6 @@ async function findByStock(stockCode, { sourceType, limit, offset }) {
   return result.rows;
 }
 
-// AI 브리핑 입력: 최근 N일 자료
-async function findRecentForBriefing(stockCode, days, limit) {
-  const result = await pool.query(
-    `SELECT id, source_type, title, publisher, published_at
-     FROM feed_items
-     WHERE stock_code = $1 AND published_at >= NOW() - ($2 || ' days')::interval
-     ORDER BY (source_type = 'DISCLOSURE') DESC, published_at DESC
-     LIMIT $3`,
-    [stockCode, String(days), limit]
-  );
-  return result.rows;
-}
-
 // 캘린더: 관심종목 공시를 KST 날짜별로
 async function findDisclosuresForUserInRange(userId, fromDate, toDate) {
   const result = await pool.query(
@@ -172,4 +159,4 @@ module.exports = {
   createComment,
   findComment,
   deleteComment,
-  insertMany, findForUser, findByStock, findRecentForBriefing, findDisclosuresForUserInRange };
+  insertMany, findForUser, findByStock, findDisclosuresForUserInRange };

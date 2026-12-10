@@ -60,6 +60,31 @@ export function formatMarketValue(eok) {
   return `${formatNumber(eok)}억`;
 }
 
+// 종목 종류 표시 (보통주는 표시 안 함)
+const SECURITY_LABEL = { PREFERRED: '우선주', ETF: 'ETF', ETN: 'ETN' };
+export function securityLabel(type) {
+  return SECURITY_LABEL[type] || '';
+}
+
+// 시세 기준 시각: '12월 10일 (목) 20:15'
+export function formatAsOf(value) {
+  if (!value) return '';
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      month: 'numeric',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(value))
+      .map((p) => [p.type, p.value])
+  );
+  return `${parts.month}월 ${parts.day}일 (${parts.weekday}) ${parts.hour}:${parts.minute}`;
+}
+
 // '2026년 12월 9일 (수) 오후 3:20'. 공시처럼 날짜만 있는 값은 withTime=false
 export function formatDateTime(value, withTime = true) {
   return new Intl.DateTimeFormat('ko-KR', {

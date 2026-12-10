@@ -10,6 +10,7 @@ const inFlight = new Map(); // 같은 종목을 동시에 두 번 수집하지 �
 
 async function collectDisclosures(stock) {
   if (!dartClient.isConfigured()) return { skipped: 'DART_API_KEY 미설정' };
+  if (stock.security_type === 'ETF' || stock.security_type === 'ETN') return { skipped: 'ETF·ETN 은 DART 공시 대상이 아님' };
   if (!stock.corp_code) return { skipped: 'DART 고유번호 없음 (npm run sync:stocks 필요)' };
 
   const end = new Date();
@@ -36,7 +37,8 @@ async function collectDisclosures(stock) {
 }
 
 async function collectNews(stock) {
-  const list = await newsClient.searchNews(stock.corp_name);
+  // 우선주는 제목에 '삼성전자우'가 거의 안 나와서 보통주 이름으로 찾는다
+  const list = await newsClient.searchNews(stock.parent_name || stock.corp_name);
   const inserted = await feedRepository.insertMany(stock.stock_code, 'NEWS', list);
   return { provider: newsClient.provider(), fetched: list.length, inserted };
 }

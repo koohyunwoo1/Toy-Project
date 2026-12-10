@@ -33,18 +33,6 @@ CREATE TABLE IF NOT EXISTS feed_items (
 );
 CREATE INDEX IF NOT EXISTS idx_feed_items_stock_published ON feed_items (stock_code, published_at DESC);
 
--- 종목별 AI 브리핑 (하루 1건, 새 공시·뉴스가 생기면 다시 생성 가능)
-CREATE TABLE IF NOT EXISTS stock_briefings (
-  stock_code      VARCHAR(6)  NOT NULL REFERENCES stocks(stock_code),
-  brief_date      DATE        NOT NULL,
-  content         JSONB       NOT NULL,
-  model           VARCHAR(50) NOT NULL,
-  item_count      INTEGER     NOT NULL,
-  latest_item_id  BIGINT      NOT NULL,     -- 생성 시점의 가장 최근 feed_items.id
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (stock_code, brief_date)
-);
-
 -- 경제 일정 (금통위, FOMC 등)
 CREATE TABLE IF NOT EXISTS market_events (
   id           BIGSERIAL    PRIMARY KEY,
@@ -60,6 +48,9 @@ CREATE INDEX IF NOT EXISTS idx_market_events_date ON market_events (event_date);
 -- ===== 검색 개선: 시가총액 순 정렬, 초성 검색, 별칭(삼전·하닉 등) =====
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS market_value BIGINT;        -- 시가총액(억원)
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS name_chosung VARCHAR(100);  -- 'ㅅㅅㅈㅈ'
+-- 종목 종류: STOCK(KRX 상장법인) / PREFERRED(우선주) / ETF / ETN — 뒤의 셋은 네이버 시세 목록에서 채운다
+ALTER TABLE stocks ADD COLUMN IF NOT EXISTS security_type VARCHAR(10) NOT NULL DEFAULT 'STOCK';
+ALTER TABLE stocks ADD COLUMN IF NOT EXISTS parent_code VARCHAR(6);    -- 우선주의 보통주 종목코드
 CREATE INDEX IF NOT EXISTS idx_stocks_market_value ON stocks (market_value DESC NULLS LAST);
 
 CREATE TABLE IF NOT EXISTS stock_aliases (

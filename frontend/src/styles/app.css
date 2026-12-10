@@ -608,112 +608,6 @@ button:disabled {
   gap: 8px;
 }
 
-/* AI 브리핑 */
-.briefing {
-  background: var(--surface);
-}
-
-.briefing-headline {
-  margin: 0 0 12px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: -0.02em;
-}
-
-.briefing-sentiment {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-sub);
-  font-size: 14px;
-}
-
-.sentiment {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.sentiment-positive {
-  background: var(--up-soft);
-  color: var(--up);
-}
-
-.sentiment-negative {
-  background: var(--down-soft);
-  color: var(--down);
-}
-
-.sentiment-neutral {
-  background: var(--bg);
-  color: var(--muted);
-}
-
-.sentiment-mixed {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.briefing-points {
-  display: grid;
-  gap: 10px;
-  margin: 20px 0 0;
-  padding-left: 20px;
-  line-height: 1.7;
-}
-
-.source-refs a {
-  margin-left: 4px;
-  color: var(--primary-text);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.briefing-notes ul {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.briefing-notes li {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-}
-
-.briefing-notes a,
-.briefing-notes strong {
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.briefing-notes a:hover {
-  color: var(--primary-text);
-}
-
-.briefing-notes p {
-  margin: 4px 0 0;
-  color: var(--text-sub);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.briefing-footer {
-  margin: 20px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
 /* ---------- 캘린더 ---------- */
 
 .calendar-page {
@@ -2525,5 +2419,312 @@ a.btn-ghost {
   .theme-toggle {
     width: 34px;
     height: 34px;
+  }
+}
+
+/* ---------- 주가 탭 (지수 + 급등·급락) ---------- */
+.market-board {
+  display: grid;
+  gap: 16px;
+}
+
+.index-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.index-strip-item {
+  padding: 4px 18px;
+}
+
+.index-strip-item .index-card {
+  border-bottom: none;
+}
+
+.index-strip-item .index-card strong {
+  font-size: 20px;
+}
+
+.index-strip-item svg {
+  width: 84px;
+  flex-shrink: 0;
+}
+
+.index-name small {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.movers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.movers-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.movers-title.up {
+  color: var(--up);
+}
+
+.movers-title.down {
+  color: var(--down);
+}
+
+.movers-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movers-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto 72px 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.movers-list li:last-child {
+  border-bottom: none;
+}
+
+.movers-list .rank {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.movers-list .name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.movers-list span.name {
+  color: var(--text-sub);
+  cursor: default;
+}
+
+.movers-list a.name:hover {
+  color: var(--primary-text);
+}
+
+.movers-list .change,
+.movers-list .value {
+  text-align: right;
+}
+
+.movers-list .value {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.limit-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.limit-tag.up {
+  background: var(--up-soft);
+  color: var(--up);
+}
+
+.limit-tag.down {
+  background: var(--down-soft);
+  color: var(--down);
+}
+
+@media (max-width: 860px) {
+  .movers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.market-asof {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.market-asof strong {
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.index-asof,
+.movers-asof {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.movers-asof {
+  margin: 2px 0 0;
+}
+
+/* ---------- 업종 · 테마 ---------- */
+.market-page {
+  display: grid;
+  gap: 24px;
+}
+
+.market-page .page-head {
+  margin-bottom: 0;
+}
+
+.sectors-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.sectors-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sector-list {
+  display: grid;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sector-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.sector-list a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(80px, 160px) 76px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.sector-list a:hover {
+  background: var(--bg);
+}
+
+.sector-list .rank {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.sector-name {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.sector-name small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.sector-name em {
+  font-style: normal;
+}
+
+.sector-name em.up {
+  color: var(--up);
+}
+
+.sector-name em.down {
+  color: var(--down);
+}
+
+.sector-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.sector-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.sector-bar i.up {
+  background: var(--up);
+}
+
+.sector-bar i.down {
+  background: var(--down);
+}
+
+.sector-list .change {
+  text-align: right;
+}
+
+.sector-page {
+  display: grid;
+  gap: 16px;
+}
+
+.sector-page .page-head {
+  margin-bottom: 0;
+}
+
+.sector-page h1 .change {
+  margin-left: 8px;
+  font-size: 22px;
+}
+
+.sector-desc {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.sector-stock-name {
+  display: grid;
+  min-width: 0;
+}
+
+.sector-stock-name small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sector-stocks span.name {
+  color: var(--text-sub);
+}
+
+@media (max-width: 640px) {
+  .sector-list a {
+    grid-template-columns: 24px minmax(0, 1fr) 70px;
+  }
+
+  .sector-bar {
+    display: none;
   }
 }

@@ -2,6 +2,7 @@
 const pool = require('../config/db');
 const naverFinanceClient = require('../clients/naverFinanceClient');
 const calendarService = require('./calendarService');
+const stockRepository = require('../repositories/stockRepository');
 
 // 하나가 실패해도 나머지는 보여주도록 개별 처리
 async function safe(promise, fallback) {
@@ -23,6 +24,53 @@ async function getIndices() {
     result.push({ ...index, spark: candles.map((c) => ({ time: c.time, close: c.close })) });
   }
   return result;
+}
+
+// 로그인 후 대시보드 상단 '오늘의 시장'
+// 야간선물은 네이버에서 받을 수 없어 코스피200 선물(정규장)로 대신 보여준다
+const BOARD_INDICES = [
+  { code: 'KOSPI', name: '코스피' },
+  { code: 'KOSDAQ', name: '코스닥' },
+  { code: 'KPI200', name: '코스피 200' },
+  { code: 'KQI150', name: '코스닥 150' },
+  { code: 'FUT', name: '코스피200 선물', note: '정규장' },
+];
+
+async function getBoardIndex({ code, name, note }) {
+  const [index, candles] = await Promise.all([
+    naverFinanceClient.fetchIndex(code),
+    naverFinanceClient.fetchCandles(code, 'day', 60).catch(() => []), // 미니 차트는 없어도 됨
+  ]);
+  return { ...index, name, note: note || null, spark: candles.map((c) => ({ time: c.time, close: c.close })) };
+}
+
+// 증권사 상승률·하락률 순위처럼 조건 없이 그대로 보여준다
+const MOVERS_COUNT = 20;
+
+function getMovers(direction, market) {
+  return naverFinanceClient.fetchMovers(direction, market, MOVERS_COUNT);
+}
+
+async function getMarketBoard() {
+  const [indices, kospiUp, kosdaqUp, kospiDown, kosdaqDown] = await Promise.all([
+    Promise.all(BOARD_INDICES.map((def) => safe(getBoardIndex(def), null))).then((list) => list.filter(Boolean)),
+    safe(getMovers('up', 'KOSPI'), []),
+    safe(getMovers('up', 'KOSDAQ'), []),
+    safe(getMovers('down', 'KOSPI'), []),
+    safe(getMovers('down', 'KOSDAQ'), []),
+  ]);
+  // 상세 페이지가 있는 종목만 링크하도록 표시 (DB 조회가 실패하면 전부 링크 없이)
+  const lists = [kospiUp, kosdaqUp, kospiDown, kosdaqDown];
+  const known = await safe(stockRepository.findExistingCodes(lists.flat().map((s) => s.stockCode)), new Set());
+  const mark = (list) => list.map((s) => ({ ...s, hasPage: known.has(s.stockCode) }));
+
+  return {
+    indices,
+    movers: {
+      up: { KOSPI: mark(kospiUp), KOSDAQ: mark(kosdaqUp) },
+      down: { KOSPI: mark(kospiDown), KOSDAQ: mark(kosdaqDown) },
+    },
+  };
 }
 
 async function getTopStocks() {
@@ -64,4 +112,4 @@ async function getOverview() {
   return { indices, topStocks, events, disclosures, posts };
 }
 
-module.exports = { getOverview };
+module.exports = { getOverview, getMarketBoard };

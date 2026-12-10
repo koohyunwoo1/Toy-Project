@@ -3,10 +3,11 @@ import Brand from "./Brand";
 import HeaderSearch from "./HeaderSearch";
 import UserMenu from "./UserMenu";
 import ThemeToggle from "./ThemeToggle";
-import { CalendarIcon, ChatIcon, HomeIcon } from "./NavIcons";
+import { CalendarIcon, ChartIcon, ChatIcon, HomeIcon } from "./NavIcons";
 
 const MENU = [
   { to: "/", label: "대시보드", short: "홈", Icon: HomeIcon, end: true },
+  { to: "/market", label: "주가", short: "주가", Icon: ChartIcon },
   { to: "/community", label: "커뮤니티", short: "커뮤니티", Icon: ChatIcon },
   { to: "/calendar", label: "경제 캘린더", short: "캘린더", Icon: CalendarIcon },
 ];
