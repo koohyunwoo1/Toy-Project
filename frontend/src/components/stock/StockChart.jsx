@@ -23,10 +23,25 @@ function themeColors() {
 }
 
 const TIMEFRAMES = [
+  { value: "min1", label: "1분" },
+  { value: "min5", label: "5분" },
+  { value: "min30", label: "30분" },
   { value: "day", label: "일" },
   { value: "week", label: "주" },
   { value: "month", label: "월" },
 ];
+
+const isIntraday = (tf) => tf.startsWith("min");
+
+const MA_LABEL = { day: "20일", week: "20주", month: "20개월" };
+
+// 분봉 time 은 한국 시각을 UTC 로 넣은 초 단위 값 (백엔드 참고) → UTC 로 읽으면 한국 시각
+function formatCandleTime(time) {
+  if (typeof time !== "number") return time;
+  const d = new Date(time * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
 
 function movingAverage(candles, period) {
   const result = [];
@@ -43,6 +58,8 @@ function StockChart({ stockCode }) {
   const containerRef = useRef(null);
   const [timeframe, setTimeframe] = useState("day");
   const [candles, setCandles] = useState([]);
+  // 지금 그려진 캔들의 기간 (탭을 누른 직후엔 timeframe 만 바뀌고 candles 는 아직 이전 값이라 따로 둔다)
+  const [loadedTf, setLoadedTf] = useState("day");
   const [hover, setHover] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -54,7 +71,11 @@ function StockChart({ stockCode }) {
     setError("");
     chartApi
       .candles(stockCode, timeframe)
-      .then((response) => !cancelled && setCandles(response.data.candles))
+      .then((response) => {
+        if (cancelled) return;
+        setCandles(response.data.candles);
+        setLoadedTf(response.data.timeframe || timeframe);
+      })
       .catch((err) => !cancelled && setError(errorMessage(err, "차트를 불러오지 못했습니다.")))
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -76,7 +97,7 @@ function StockChart({ stockCode }) {
       },
       grid: { vertLines: { visible: false }, horzLines: { color: C.grid } },
       rightPriceScale: { borderVisible: false },
-      timeScale: { borderVisible: false },
+      timeScale: { borderVisible: false, timeVisible: isIntraday(loadedTf), secondsVisible: false },
       crosshair: { mode: 0 },
       localization: { priceFormatter: (p) => formatNumber(p), locale: "ko-KR" },
     });
@@ -114,7 +135,12 @@ function StockChart({ stockCode }) {
       }))
     );
     chart.panes()[1]?.setHeight(90);
-    chart.timeScale().fitContent();
+    // 분봉은 며칠치라 한 화면에 다 넣으면 너무 촘촘해서 최근 120개만 먼저 보여준다 (드래그로 이전 구간)
+    if (isIntraday(loadedTf) && candles.length > 120) {
+      chart.timeScale().setVisibleLogicalRange({ from: candles.length - 120, to: candles.length });
+    } else {
+      chart.timeScale().fitContent();
+    }
 
     const byTime = new Map(candles.map((c) => [c.time, c]));
     chart.subscribeCrosshairMove((param) => {
@@ -122,7 +148,7 @@ function StockChart({ stockCode }) {
     });
 
     return () => chart.remove();
-  }, [candles, theme]);
+  }, [candles, loadedTf, theme]);
 
   const shown = hover || candles[candles.length - 1];
 
@@ -151,7 +177,7 @@ function StockChart({ stockCode }) {
 
       {shown && (
         <div className="chart-legend" aria-live="polite">
-          <span className="chart-legend-date">{shown.time}</span>
+          <span className="chart-legend-date">{formatCandleTime(shown.time)}</span>
           <span>시 {formatNumber(shown.open)}</span>
           <span>고 {formatNumber(shown.high)}</span>
           <span>저 {formatNumber(shown.low)}</span>
@@ -160,7 +186,7 @@ function StockChart({ stockCode }) {
           </span>
           <span>거래량 {formatNumber(shown.volume)}</span>
           <span className="chart-legend-ma">
-            <i /> 20{timeframe === "day" ? "일" : timeframe === "week" ? "주" : "개월"} 이동평균
+            <i /> {MA_LABEL[loadedTf] || "20봉"} 이동평균
           </span>
         </div>
       )}
@@ -168,7 +194,10 @@ function StockChart({ stockCode }) {
       {error && <p className="form-error">{error}</p>}
       {loading && candles.length === 0 && <div className="chart-placeholder">차트 불러오는 중...</div>}
       <div ref={containerRef} className="chart-box" />
-      <p className="chart-source">시세: 네이버 금융 · 장중에는 지연될 수 있어요</p>
+      <p className="chart-source">
+        시세: 네이버 금융 · 장중에는 지연될 수 있어요
+        {isIntraday(loadedTf) && " · 분봉은 최근 약 1주일치, 1분 체결가로 만든 근사치예요"}
+      </p>
     </section>
   );
 }

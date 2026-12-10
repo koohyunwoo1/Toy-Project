@@ -40,6 +40,71 @@ function fetchCandles(symbol, timeframe = 'day', count = 250) {
   });
 }
 
+// 1분 원본: 최근 며칠치. 시/고/저는 null 이고 종가와 '그날 누적' 거래량만 온다
+function fetchMinuteRaw(symbol) {
+  return cached(`minute:${symbol}`, 60 * 1000, async () => {
+    const params = new URLSearchParams({ symbol, timeframe: 'minute', count: '5000', requestType: '0' });
+    const response = await fetch(`https://fchart.stock.naver.com/sise.nhn?${params}`, { headers: HEADERS });
+
+    if (!response.ok) throw new Error(`분봉 요청 실패 (${response.status})`);
+
+    const xml = new TextDecoder('euc-kr').decode(await response.arrayBuffer());
+
+    return [...xml.matchAll(/<item data="([^"]+)"/g)].map(([, data]) => {
+      const fields = data.split('|');
+      return { stamp: fields[0], close: Number(fields[4]), cumVolume: Number(fields[5]) || 0 };
+    });
+  });
+}
+
+// 분봉 (interval: 1 / 5 / 30 ...). 원본에 시/고/저가 없어서
+// 시가 = 직전 분 종가, 고가·저가 = 구간 안 종가들(시가 포함)의 최대·최소로 근사한다.
+// time 은 차트 라이브러리용 초 단위 값인데, 한국 시각을 UTC 로 넣어 축에 한국 시각 그대로 찍히게 한다.
+async function fetchMinuteCandles(symbol, interval = 1) {
+  const rows = await fetchMinuteRaw(symbol);
+  const candles = [];
+  let prevClose = null;
+  let prevDay = null;
+  let prevCum = 0;
+
+  for (const row of rows) {
+    const s = row.stamp; // yyyyMMddHHmm
+    if (!/^\d{12}$/.test(s) || !row.close) continue;
+
+    const day = s.slice(0, 8);
+    const minuteOfDay = Number(s.slice(8, 10)) * 60 + Number(s.slice(10, 12));
+    const bucket = minuteOfDay - (minuteOfDay % interval);
+    const time =
+      Date.UTC(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6, 8)), Math.floor(bucket / 60), bucket % 60) / 1000;
+
+    const volume = day === prevDay ? Math.max(0, row.cumVolume - prevCum) : row.cumVolume;
+    const open = prevClose ?? row.close;
+    const last = candles[candles.length - 1];
+
+    if (last && last.time === time) {
+      last.high = Math.max(last.high, row.close);
+      last.low = Math.min(last.low, row.close);
+      last.close = row.close;
+      last.volume += volume;
+    } else {
+      candles.push({
+        time,
+        open,
+        high: Math.max(open, row.close),
+        low: Math.min(open, row.close),
+        close: row.close,
+        volume,
+      });
+    }
+
+    prevClose = row.close;
+    prevDay = day;
+    prevCum = row.cumVolume;
+  }
+
+  return candles;
+}
+
 function parseQuote(d) {
   const direction = d.compareToPreviousPrice?.name; // RISING / FALLING / EVEN / UPPER_LIMIT / LOWER_LIMIT
   const sign = direction === 'FALLING' || direction === 'LOWER_LIMIT' ? -1 : 1;
@@ -103,4 +168,4 @@ function fetchMarketValuePage(market, page, pageSize = 100) {
   });
 }
 
-module.exports = { fetchCandles, fetchQuotes, fetchIndex, fetchMarketValuePage };
+module.exports = { fetchCandles, fetchMinuteCandles, fetchQuotes, fetchIndex, fetchMarketValuePage };

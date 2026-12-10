@@ -29,8 +29,26 @@ async function search(query) {
   return stockRepository.search(q);
 }
 
+// 관심종목 + 현재가·오늘 등락 (시세를 못 불러와도 목록은 그대로 보여준다)
 async function getWatchlist(userId) {
-  return watchlistRepository.findByUser(userId);
+  const items = await watchlistRepository.findByUser(userId);
+  if (items.length === 0) return items;
+
+  let quotes = [];
+  try {
+    quotes = await naverFinanceClient.fetchQuotes(items.map((item) => item.stock_code));
+  } catch (error) {
+    console.error('[watchlist quote]', error.message);
+  }
+
+  const byCode = new Map(quotes.map((q) => [q.stockCode, q]));
+  return items.map((item) => {
+    const q = byCode.get(item.stock_code);
+    return {
+      ...item,
+      quote: q ? { price: q.price, change: q.change, changeRate: q.changeRate, marketStatus: q.marketStatus } : null,
+    };
+  });
 }
 
 async function addToWatchlist(userId, stockCode) {
@@ -74,12 +92,16 @@ async function refreshStock(stockCode) {
 }
 
 const TIMEFRAMES = { day: 250, week: 156, month: 120 }; // 약 1년 / 3년 / 10년
+const MINUTE_TIMEFRAMES = { min1: 1, min5: 5, min30: 30 }; // 네이버가 주는 최근 며칠치 1분 데이터를 묶어서 만든다
 
 async function getChart(stockCode, timeframe) {
   const stock = await getStockOrThrow(stockCode);
-  const tf = TIMEFRAMES[timeframe] ? timeframe : 'day';
+  const tf = TIMEFRAMES[timeframe] || MINUTE_TIMEFRAMES[timeframe] ? timeframe : 'day';
   try {
-    return { timeframe: tf, candles: await naverFinanceClient.fetchCandles(stock.stock_code, tf, TIMEFRAMES[tf]) };
+    const candles = MINUTE_TIMEFRAMES[tf]
+      ? await naverFinanceClient.fetchMinuteCandles(stock.stock_code, MINUTE_TIMEFRAMES[tf])
+      : await naverFinanceClient.fetchCandles(stock.stock_code, tf, TIMEFRAMES[tf]);
+    return { timeframe: tf, candles };
   } catch (error) {
     console.error('[chart]', error.message);
     throw new AppError(502, '시세 데이터를 불러오지 못했습니다.');
