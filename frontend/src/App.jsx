@@ -30,7 +30,7 @@ function App() {
   // 서버가 받은 뒤에만 '오늘 보냄'으로 표시 → 서버가 꺼져 있었으면 다음 접속 때 다시 보낸다
   useEffect(() => {
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-    const KEY = "visitedOn";
+    const KEY = "visitPingOn";
     try {
       if (localStorage.getItem(KEY) === today) return;
     } catch {
