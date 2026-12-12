@@ -50,6 +50,7 @@ if command -v netfilter-persistent >/dev/null; then sudo netfilter-persistent sa
 
 echo "▶ 7/7 Nginx 설정 ($DOMAIN)"
 sudo mkdir -p /var/www/jumok
+sed "s/YOUR_DOMAIN/$DOMAIN/g" "$REPO_DIR/deploy/nginx/bot-log.conf" | sudo tee /etc/nginx/conf.d/bot-log.conf >/dev/null
 sed "s/YOUR_DOMAIN/$DOMAIN/g" "$REPO_DIR/deploy/nginx/jumok.conf" | sudo tee /etc/nginx/sites-available/jumok >/dev/null
 sudo ln -sf /etc/nginx/sites-available/jumok /etc/nginx/sites-enabled/jumok
 sudo rm -f /etc/nginx/sites-enabled/default
