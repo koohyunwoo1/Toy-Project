@@ -144,6 +144,12 @@ crontab -e     # 처음이면 편집기 선택에서 1 (nano)
 0 7 * * * cd /home/ubuntu/Toy-Project/backend && /usr/bin/npm run sync:stocks >> /home/ubuntu/sync-stocks.log 2>&1
 ```
 
+방문 통계의 **지역(시/도)** 데이터도 매달 갱신 (매달 3일 새벽 4시, 배포 때도 35일 넘었으면 자동으로 받음):
+
+```
+0 4 3 * * cd /home/ubuntu/Toy-Project/backend && /usr/bin/npm run geo:update >> /home/ubuntu/geo-update.log 2>&1
+```
+
 ---
 
 ## 이후 업데이트

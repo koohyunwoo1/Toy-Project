@@ -28,6 +28,8 @@ function AdminVisitsPage() {
   if (!user?.isAdmin) return <Navigate to="/" replace />;
 
   const max = Math.max(1, ...(stats?.daily || []).map((d) => d.visitors));
+  const regions = stats?.regions || [];
+  const regionMax = Math.max(1, ...regions.map((r) => r.visitors));
 
   return (
     <div className="admin-page">
@@ -73,6 +75,31 @@ function AdminVisitsPage() {
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2>최근 30일 지역별 방문자</h2>
+            </div>
+            {regions.length === 0 ? (
+              <p className="muted">아직 기록이 없어요.</p>
+            ) : (
+              <ul className="region-bars" aria-label="최근 30일 시/도별 방문자 수">
+                {regions.map((r) => (
+                  <li key={r.region}>
+                    <span className="region-name">{r.region}</span>
+                    <span className="region-track">
+                      <span className="region-bar" style={{ width: `${(r.visitors / regionMax) * 100}%` }} />
+                    </span>
+                    <strong>{formatNumber(r.visitors)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted admin-note">
+              접속 IP로 추정한 시/도예요. 휴대폰 데이터로 접속하면 실제 위치와 달리 서울·경기로 잡히는 경우가 많아요. IP 위치:{" "}
+              <a href="https://db-ip.com" target="_blank" rel="noreferrer">DB-IP</a>
+            </p>
           </section>
         </>
       )}

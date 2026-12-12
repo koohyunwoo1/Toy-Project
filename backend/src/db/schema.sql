@@ -134,3 +134,5 @@ CREATE TABLE IF NOT EXISTS daily_visits (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (visit_date, visitor_hash)
 );
+-- 접속 지역(시/도). IP 는 저장하지 않고 이름만 (예: '경기', '해외'). 이 칸을 추가하기 전 기록은 NULL
+ALTER TABLE daily_visits ADD COLUMN IF NOT EXISTS region VARCHAR(10);

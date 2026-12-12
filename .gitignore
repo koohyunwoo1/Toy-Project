@@ -18,3 +18,6 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# IP 위치 데이터 (npm run geo:update 로 만듦)
+backend/data/
