@@ -50,7 +50,7 @@ function LandingPage() {
             로그인
           </Link>
           <Link to="/signup" className="btn-primary">
-            무료로 시작하기
+            무료로 시작하기 ㅋ
           </Link>
         </div>
       </header>
